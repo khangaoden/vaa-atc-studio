@@ -1331,9 +1331,59 @@ body {
   background: var(--bg-card);
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  padding: 12px;
-  font-family: var(--font-mono);
+  padding: 12px 14px;
+  font-family: var(--font-sans);
   font-size: 0.88rem;
+}
+
+.drill-solution.grade-pass {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.drill-solution.grade-warn {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.drill-solution.grade-fail {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.grade-verdict {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 8px;
+}
+
+.grade-verdict.pass { color: var(--emerald); }
+.grade-verdict.fail { color: var(--danger); }
+
+.grade-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.grade-chip {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+.grade-chip.ok {
+  background: var(--emerald-soft);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: var(--emerald);
+}
+
+.grade-chip.bad {
+  background: var(--danger-soft);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: var(--danger);
 }
 
 .drill-actions {
