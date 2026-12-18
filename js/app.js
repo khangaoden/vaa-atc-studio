@@ -103,6 +103,7 @@ const STORAGE_VOICE = 'vaa_atc_voice_v1';
 const STORAGE_RATE = 'vaa_atc_rate_v1';
 
 const UNITS = Array.isArray(window.AVIATION_UNITS) ? window.AVIATION_UNITS : [];
+const ATC_SCENARIOS = Array.isArray(window.ATC_SENTENCE_SCENARIOS) ? window.ATC_SENTENCE_SCENARIOS : [];
 
 const state = {
   view: 'overview',
@@ -116,6 +117,11 @@ const state = {
   drillFilter: 'mix',
   currentDrill: null,
   metarIndex: 0,
+  atcPosFilter: 'ALL',
+  activeAtcId: ATC_SCENARIOS[0]?.id || 'twr-2',
+  atcMode: 'shadow',
+  atcBuildOrder: [],
+  atcShuffledChunks: [],
   mastered: new Set(JSON.parse(localStorage.getItem(STORAGE_MASTERED) || '[]')),
   unitQuizScores: JSON.parse(localStorage.getItem(STORAGE_QUIZ) || '{}'),
   selectedVoiceName: localStorage.getItem(STORAGE_VOICE) || '',
@@ -606,6 +612,128 @@ function renderMetarDrill() {
   box.classList.add('hidden');
 }
 
+/* ==================== ATC FULL-SENTENCE FLUENCY ==================== */
+function getActiveAtcScenario() {
+  return ATC_SCENARIOS.find((s) => s.id === state.activeAtcId) || ATC_SCENARIOS[0];
+}
+
+function resetAtcBuild(scenario) {
+  state.atcBuildOrder = [];
+  const indexed = scenario.chunks.map((c, idx) => ({ ...c, origIdx: idx }));
+  for (let i = indexed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+  }
+  state.atcShuffledChunks = indexed;
+}
+
+function renderAtcView() {
+  if (!ATC_SCENARIOS.length) return;
+  const listEl = document.getElementById('atc-scenario-list');
+  const filtered = state.atcPosFilter === 'ALL'
+    ? ATC_SCENARIOS
+    : ATC_SCENARIOS.filter((s) => s.pos === state.atcPosFilter);
+
+  if (!filtered.some((s) => s.id === state.activeAtcId) && filtered.length) {
+    state.activeAtcId = filtered[0].id;
+    resetAtcBuild(filtered[0]);
+  }
+
+  const sc = getActiveAtcScenario();
+  if (!state.atcShuffledChunks.length) resetAtcBuild(sc);
+
+  listEl.innerHTML = filtered.map((item) => `
+    <button type="button" class="atc-sc-btn ${item.id === sc.id ? 'active' : ''}" data-atc-id="${item.id}">
+      <span class="atc-sc-meta">${escapeHtml(item.posName)}</span>
+      <span class="atc-sc-title">${escapeHtml(item.title)}</span>
+    </button>
+  `).join('');
+
+  document.getElementById('atc-active-pos').textContent = sc.posName.toUpperCase();
+  document.getElementById('atc-active-id').textContent = sc.id.toUpperCase();
+  document.getElementById('atc-active-title').textContent = sc.title;
+
+  document.querySelectorAll('.atc-mode-tab').forEach((t) => {
+    t.classList.toggle('active', t.dataset.atcMode === state.atcMode);
+  });
+  ['shadow', 'build', 'blind'].forEach((m) => {
+    document.getElementById(`atc-mode-${m}`)?.classList.toggle('hidden', state.atcMode !== m);
+  });
+
+  // Mode 1: Shadowing chunks
+  document.getElementById('atc-chunks-row').innerHTML = sc.chunks.map((c, idx) => `
+    <button type="button" class="chunk-pill role-${c.role}" data-chunk-idx="${idx}" title="Bấm để nghe riêng cụm này">
+      <span class="chunk-role">${idx + 1}. ${c.role}</span>
+      <span class="chunk-en">${escapeHtml(c.text)}</span>
+      <span class="chunk-vi">${escapeHtml(c.vi)}</span>
+    </button>
+  `).join('');
+  document.getElementById('atc-full-text').textContent = sc.chunks.map((c) => c.text).join('  /  ');
+
+  // Mode 2: Build
+  document.getElementById('atc-build-brief').textContent = sc.rawBrief;
+  const ansBox = document.getElementById('atc-build-answer');
+  const poolBox = document.getElementById('atc-build-pool');
+  const feedbackEl = document.getElementById('atc-build-feedback');
+  const speakBuiltBtn = document.getElementById('btn-atc-build-speak');
+
+  ansBox.innerHTML = state.atcBuildOrder.length
+    ? state.atcBuildOrder.map((origIdx) => `<span class="build-chip">${escapeHtml(sc.chunks[origIdx].text)}</span>`).join('')
+    : '<span class="panel-subtitle">Bấm các khối bên dưới theo đúng thứ tự câu ATC...</span>';
+
+  poolBox.innerHTML = state.atcShuffledChunks.map((c, sIdx) => {
+    const used = state.atcBuildOrder.includes(c.origIdx);
+    return `<button type="button" class="build-chip" data-pool-sidx="${sIdx}" ${used ? 'disabled' : ''}>${escapeHtml(c.text)}</button>`;
+  }).join('');
+
+  if (state.atcBuildOrder.length === sc.chunks.length) {
+    const isCorrect = state.atcBuildOrder.every((val, i) => val === i);
+    if (isCorrect) {
+      feedbackEl.textContent = '✓ Chính xác 100% theo thứ tự chuẩn ICAO! Hãy bấm nghe và đọc to liền mạch cả câu.';
+      speakBuiltBtn.classList.remove('hidden');
+    } else {
+      feedbackEl.textContent = '⚠ Thứ tự các khối chưa chuẩn công thức [Callsign → Đài → Thông tin → Huấn lệnh → Báo cáo]. Bấm "Làm lại" để ghép lại nhé.';
+      speakBuiltBtn.classList.add('hidden');
+    }
+  } else {
+    feedbackEl.textContent = `Đã chọn ${state.atcBuildOrder.length}/${sc.chunks.length} khối`;
+    speakBuiltBtn.classList.add('hidden');
+  }
+
+  // Mode 3: Blind Speaking & Hearback
+  document.getElementById('atc-blind-brief').textContent = sc.rawBrief;
+  document.getElementById('atc-blind-model-text').textContent = sc.fullText;
+  document.getElementById('atc-pilot-readback').textContent = `PILOT: “${sc.hearback.pilotReadback}”`;
+  document.getElementById('atc-hearback-reason').textContent = `Phân tích Hearback: ${sc.hearback.errorReason}`;
+  document.getElementById('atc-hearback-fix').textContent = sc.hearback.correction;
+}
+
+function startAtcMicCheck() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const outEl = document.getElementById('atc-mic-output');
+  if (!SpeechRec) {
+    outEl.classList.remove('hidden');
+    outEl.innerHTML = 'Trình duyệt này chưa hỗ trợ nhận diện giọng nói (SpeechRecognition). Hãy dùng <strong>Chrome hoặc Microsoft Edge</strong>, hoặc tự đọc to rồi bấm <em>Hiện câu mẫu chuẩn</em> để đối chiếu.';
+    return;
+  }
+  const rec = new SpeechRec();
+  rec.lang = 'en-US';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  outEl.classList.remove('hidden');
+  outEl.innerHTML = '🎙️ <strong>Đang nghe... Hãy nói to và liền mạch cả câu ATC bằng tiếng Anh!</strong>';
+
+  rec.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    const sc = getActiveAtcScenario();
+    outEl.innerHTML = `<div><strong>Bạn vừa nói:</strong> <code>${escapeHtml(transcript)}</code></div><div class="panel-subtitle" style="margin-top:4px;">Đối chiếu với câu mẫu: <em>${escapeHtml(sc.fullText)}</em></div>`;
+  };
+  rec.onerror = (event) => {
+    outEl.innerHTML = `Không thu được giọng nói (${escapeHtml(event.error)}). Kiểm tra quyền Micro của trình duyệt và thử lại.`;
+  };
+  rec.start();
+}
+
 /* ==================== INIT & EVENTS ==================== */
 function init() {
   applyTheme(localStorage.getItem(STORAGE_THEME) || 'dark');
@@ -628,6 +756,7 @@ function init() {
   renderNatoMini();
   refreshGlossaryView();
   renderActiveUnit();
+  renderAtcView();
   generateDrill();
   renderMetarDrill();
   updateStats();
@@ -800,6 +929,99 @@ function init() {
       state.fcFlipped = !state.fcFlipped;
       renderActiveUnit();
     }
+  });
+
+  // ATC Full-Sentence Fluency controls
+  document.querySelectorAll('#atc-pos-chips .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#atc-pos-chips .chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.atcPosFilter = chip.dataset.pos || 'ALL';
+      renderAtcView();
+    });
+  });
+
+  document.getElementById('atc-scenario-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.atc-sc-btn');
+    if (!btn) return;
+    state.activeAtcId = btn.dataset.atcId;
+    resetAtcBuild(getActiveAtcScenario());
+    document.getElementById('atc-blind-model')?.classList.add('hidden');
+    document.getElementById('atc-hearback-answer')?.classList.add('hidden');
+    document.getElementById('atc-mic-output')?.classList.add('hidden');
+    renderAtcView();
+  });
+
+  document.querySelectorAll('.atc-mode-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      state.atcMode = tab.dataset.atcMode;
+      renderAtcView();
+    });
+  });
+
+  document.getElementById('atc-chunks-row')?.addEventListener('click', (e) => {
+    const pill = e.target.closest('.chunk-pill');
+    if (!pill) return;
+    const sc = getActiveAtcScenario();
+    const chunk = sc.chunks[Number(pill.dataset.chunkIdx)];
+    if (chunk) speakText(chunk.text, 0.9, 0.95, true);
+  });
+
+  document.getElementById('btn-atc-speak-slow')?.addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const sc = getActiveAtcScenario();
+    sc.chunks.forEach((c) => {
+      window.speechSynthesis.speak(createUtterance(c.text, 0.80, 0.95, true));
+    });
+  });
+
+  document.getElementById('btn-atc-speak-normal')?.addEventListener('click', () => {
+    const sc = getActiveAtcScenario();
+    speakText(sc.fullText, null, 0.95, true);
+  });
+
+  document.getElementById('btn-atc-next-scenario')?.addEventListener('click', () => {
+    const idx = ATC_SCENARIOS.findIndex((s) => s.id === state.activeAtcId);
+    const next = ATC_SCENARIOS[(idx + 1) % ATC_SCENARIOS.length];
+    state.activeAtcId = next.id;
+    resetAtcBuild(next);
+    renderAtcView();
+  });
+
+  document.getElementById('atc-build-pool')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.build-chip');
+    if (!btn || btn.disabled) return;
+    const chunk = state.atcShuffledChunks[Number(btn.dataset.poolSidx)];
+    if (!chunk) return;
+    state.atcBuildOrder.push(chunk.origIdx);
+    renderAtcView();
+  });
+
+  document.getElementById('btn-atc-build-reset')?.addEventListener('click', () => {
+    resetAtcBuild(getActiveAtcScenario());
+    renderAtcView();
+  });
+
+  document.getElementById('btn-atc-build-speak')?.addEventListener('click', () => {
+    speakText(getActiveAtcScenario().fullText, null, 0.95, true);
+  });
+
+  document.getElementById('btn-atc-mic')?.addEventListener('click', startAtcMicCheck);
+  document.getElementById('btn-atc-toggle-model')?.addEventListener('click', () => {
+    document.getElementById('atc-blind-model')?.classList.toggle('hidden');
+  });
+  document.getElementById('btn-atc-blind-hear')?.addEventListener('click', () => {
+    speakText(getActiveAtcScenario().fullText, null, 0.95, true);
+  });
+  document.getElementById('btn-speak-pilot-rb')?.addEventListener('click', () => {
+    speakText(getActiveAtcScenario().hearback.pilotReadback, null, 1.06, true);
+  });
+  document.getElementById('btn-reveal-hearback')?.addEventListener('click', () => {
+    document.getElementById('atc-hearback-answer')?.classList.toggle('hidden');
+  });
+  document.getElementById('btn-speak-fix')?.addEventListener('click', () => {
+    speakText(getActiveAtcScenario().hearback.correction, null, 0.94, true);
   });
 
   // Drills
