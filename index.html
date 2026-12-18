@@ -88,8 +88,9 @@
       <div class="container subnav-inner">
         <button class="nav-pill active" data-view="overview" type="button">Bắt đầu học</button>
         <button class="nav-pill" data-view="drills" type="button">Bước 1: NATO &amp; METAR</button>
-        <button class="nav-pill" data-view="basics" type="button">Bước 2: 24 Thuật ngữ nền</button>
-        <button class="nav-pill" data-view="units" type="button">Bước 3: Giáo trình 12 Units</button>
+        <button class="nav-pill" data-view="basics" type="button">Bước 2: 24 Thuật ngữ</button>
+        <button class="nav-pill" data-view="atc" type="button">Bước 3: Nói cả câu ATC</button>
+        <button class="nav-pill" data-view="units" type="button">Bước 4: 12 Units HK5</button>
         <button class="nav-pill" data-view="pdf" type="button">Mở Sách PDF</button>
         <span class="subnav-spacer"></span>
         <div class="tts-controls" title="Chọn giọng đọc tiếng Anh & tốc độ phát âm (Khuyên dùng Edge để có giọng Natural)">
@@ -121,10 +122,10 @@
     <div id="view-overview" class="view-container">
       <section class="start-hero">
         <div>
-          <span class="tag-amber">LỘ TRÌNH TỰ HỌC KSKL • LÀM ĐÚNG THEO 3 BƯỚC</span>
-          <h1>Chưa biết bắt đầu từ đâu? Cứ đi từ Bước 1 → Bước 3</h1>
+          <span class="tag-amber">LỘ TRÌNH TỰ HỌC KSKL • 4 BƯỚC RÕ RÀNG</span>
+          <h1>Chưa biết bắt đầu từ đâu? Cứ đi từ Bước 1 → Bước 4</h1>
           <p class="briefing-desc" style="margin-bottom:0;">
-            Bạn không cần xem hết tất cả một lúc. Mỗi ngày chỉ cần mở trang này lên và làm lần lượt từng bước bên dưới (khoảng <strong>20–30 phút/ngày</strong>).
+            Từ phát âm số, từ khóa đơn lẻ đến <strong>nói mượt cả câu ATC hoàn chỉnh</strong> (Ground / Tower / Approach / ACC) và giáo trình HK5.
           </p>
         </div>
         <div class="progress-summary-card">
@@ -193,11 +194,30 @@
         <article class="step-card">
           <div class="step-head">
             <span class="step-number">BƯỚC 3</span>
+            <span class="tag-mono">16 tình huống ATC</span>
+          </div>
+          <h2>Nói mượt cả 1 câu ATC (GND / TWR / APP / ACC)</h2>
+          <p class="step-why">
+            <strong>Dành riêng cho người học ATC:</strong> Nắm công thức 5 khối chuẩn ICAO, luyện nói nối nhịp cả câu dài không bị khựng, tự ghép câu &amp; bắt lỗi Readback sai.
+          </p>
+          <ul class="step-checklist">
+            <li>Luyện nói đuổi theo cụm nhịp (Shadowing) &amp; nghe từng cụm</li>
+            <li>Tự lắp ghép 5 khối câu theo đúng thứ tự chuẩn</li>
+            <li>Thử thách nhìn dữ liệu radar tự nói cả câu qua Micro</li>
+          </ul>
+          <button class="btn btn-secondary step-btn" data-jump-view="atc" type="button">
+            Vào Bước 3 ngay →
+          </button>
+        </article>
+
+        <article class="step-card">
+          <div class="step-head">
+            <span class="step-number">BƯỚC 4</span>
             <span class="tag-mono" id="step3-progress-tag">Gợi ý: Unit 1</span>
           </div>
           <h2>Học trước Unit 1 → 4 trong sách HK5</h2>
           <p class="step-why">
-            <strong>Học thứ ba vì:</strong> Bám sát cuốn <em>Aviation English</em>. Trước khi vào kỳ, bạn chỉ cần học trước <strong>Unit 1 → Unit 4</strong> theo đúng 4 tab: <em>Flashcard → Mẫu câu → Đối thoại → Quiz</em>.
+            <strong>Học theo sách trường:</strong> Bám sát cuốn <em>Aviation English</em>. Trước khi vào kỳ, bạn chỉ cần học trước <strong>Unit 1 → Unit 4</strong> theo đúng 4 tab: <em>Flashcard → Mẫu câu → Đối thoại → Quiz</em>.
           </p>
           <ul class="step-checklist">
             <li>Lật Flashcard + nghe phát âm từng từ mới trong Unit</li>
@@ -430,6 +450,138 @@
       </section>
     </div>
 
+    <!-- ==================== VIEW 3B: FULL ATC SENTENCE FLUENCY ==================== -->
+    <div id="view-atc" class="view-container hidden">
+      <!-- 5-Block ATC Sentence Formula -->
+      <section class="panel">
+        <div class="panel-header compact">
+          <div>
+            <span class="section-kicker">CÔNG THỨC 1 CÂU ATC CHUẨN ICAO DOC 4444 / 9432</span>
+            <h2>Khung 5 khối giúp bạn nói mượt cả câu không đảo thứ tự</h2>
+          </div>
+          <span class="tag-mono">Tối đa 3–4 thông tin / lần phát</span>
+        </div>
+        <div class="formula-strip">
+          <div class="formula-block role-CALLSIGN"><span>1. CALLSIGN</span><small>Luôn đứng đầu (vd: Vietnam 214)</small></div>
+          <span class="formula-arrow">→</span>
+          <div class="formula-block role-STATION"><span>2. ĐÀI ATC</span><small>Khi gọi lần đầu / đổi tần số</small></div>
+          <span class="formula-arrow">→</span>
+          <div class="formula-block role-INFO"><span>3. THÔNG TIN</span><small>Gió, QNH, traffic, cự ly</small></div>
+          <span class="formula-arrow">→</span>
+          <div class="formula-block role-CLEARANCE"><span>4. HUẤN LỆNH</span><small>Lõi câu: Taxi / Cleared / Turn</small></div>
+          <span class="formula-arrow">→</span>
+          <div class="formula-block role-CONDITION"><span>5. BÁO CÁO / CHUYỂN ĐÀI</span><small>Report... / Contact...</small></div>
+        </div>
+      </section>
+
+      <section class="atc-layout">
+        <!-- Left: Scenario Picker -->
+        <aside class="panel">
+          <div class="panel-header compact">
+            <div>
+              <h2>Chọn tình huống (16 mẫu)</h2>
+              <p class="panel-subtitle">Theo 4 vị trí điều hành bay</p>
+            </div>
+          </div>
+          <div class="filter-chips" id="atc-pos-chips" style="margin-bottom:12px;">
+            <button class="chip active" data-pos="ALL" type="button">Tất cả</button>
+            <button class="chip" data-pos="GND" type="button">GND/DEL</button>
+            <button class="chip" data-pos="TWR" type="button">TWR</button>
+            <button class="chip" data-pos="APP" type="button">APP</button>
+            <button class="chip" data-pos="ACC" type="button">ACC</button>
+          </div>
+          <div id="atc-scenario-list" class="atc-scenario-list"></div>
+        </aside>
+
+        <!-- Right: 3-Stage Fluency Trainer -->
+        <div class="panel">
+          <div class="unit-hero">
+            <div>
+              <div class="briefing-eyebrow">
+                <span class="tag-amber" id="atc-active-pos">TOWER (TWR)</span>
+                <span class="tag-mono" id="atc-active-id">TWR-2</span>
+              </div>
+              <h2 id="atc-active-title">Cấp phép cất cánh</h2>
+            </div>
+            <div class="unit-mode-tabs" role="tablist" aria-label="Chế độ luyện nói câu ATC">
+              <button class="atc-mode-tab active" data-atc-mode="shadow" type="button">1. Nói theo cụm nhịp</button>
+              <button class="atc-mode-tab" data-atc-mode="build" type="button">2. Ghép thứ tự câu</button>
+              <button class="atc-mode-tab" data-atc-mode="blind" type="button">3. Nhìn đề tự nói + Hearback</button>
+            </div>
+          </div>
+
+          <!-- Mode 1: Chunk-by-Chunk Shadowing -->
+          <div id="atc-mode-shadow" class="atc-mode-body">
+            <p class="panel-subtitle">Bấm vào <strong>từng cụm màu</strong> để nghe riêng cụm đó, rồi bấm nghe cả câu và <strong>nói đuổi theo nhịp ngắt hơi ( / )</strong> cho tới khi trôi chảy:</p>
+            <div id="atc-chunks-row" class="atc-chunks-row"></div>
+            <div class="atc-full-sentence-box">
+              <div class="atc-full-label">CÂU HOÀN CHỈNH (NÓI LIỀN MẠCH)</div>
+              <p id="atc-full-text" class="atc-full-text"></p>
+              <div class="flashcard-controls" style="justify-content:flex-start; margin-top:12px;">
+                <button id="btn-atc-speak-slow" class="btn btn-secondary btn-sm" type="button">🔊 Nghe chậm theo nhịp (0.80x)</button>
+                <button id="btn-atc-speak-normal" class="btn btn-primary btn-sm" type="button">🔊 Nghe tốc độ chuẩn ATC</button>
+                <button id="btn-atc-next-scenario" class="btn btn-ghost btn-sm" type="button">Tình huống tiếp →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode 2: Sentence Builder -->
+          <div id="atc-mode-build" class="atc-mode-body hidden">
+            <div class="atc-brief-box">
+              <span class="rt-role">DỮ LIỆU TÌNH HUỐNG</span>
+              <p id="atc-build-brief"></p>
+            </div>
+            <p class="panel-subtitle" style="margin:10px 0 8px;">Bấm chọn lần lượt các khối bên dưới theo đúng thứ tự công thức ATC (Callsign → Đài → Thông tin → Huấn lệnh → Điều kiện):</p>
+            <div id="atc-build-answer" class="atc-build-answer"></div>
+            <div id="atc-build-pool" class="atc-build-pool"></div>
+            <div id="atc-build-feedback" class="quiz-exp"></div>
+            <div class="flashcard-controls" style="justify-content:flex-start; margin-top:12px;">
+              <button id="btn-atc-build-reset" class="btn btn-secondary btn-sm" type="button">Làm lại</button>
+              <button id="btn-atc-build-speak" class="btn btn-primary btn-sm hidden" type="button">🔊 Nghe &amp; đọc to câu vừa ghép</button>
+            </div>
+          </div>
+
+          <!-- Mode 3: Blind Speaking + Mic Check + Hearback -->
+          <div id="atc-mode-blind" class="atc-mode-body hidden">
+            <div class="atc-brief-box">
+              <span class="rt-role">BĂNG PHI DIỄN / DỮ LIỆU RADAR (HÃY TỰ NÓI CẢ CÂU TIẾNG ANH)</span>
+              <p id="atc-blind-brief"></p>
+            </div>
+
+            <div class="blind-speak-controls">
+              <button id="btn-atc-mic" class="btn btn-primary" type="button">🎙️ Bấm nói thử bằng Micro (EN)</button>
+              <button id="btn-atc-toggle-model" class="btn btn-secondary" type="button">Hiện / Ẩn câu mẫu chuẩn</button>
+              <button id="btn-atc-blind-hear" class="btn btn-ghost" type="button">🔊 Nghe câu chuẩn</button>
+            </div>
+
+            <div id="atc-mic-output" class="atc-mic-output hidden"></div>
+            <div id="atc-blind-model" class="atc-full-sentence-box hidden">
+              <div class="atc-full-label">CÂU MẪU CHUẨN ATC</div>
+              <p id="atc-blind-model-text" class="atc-full-text"></p>
+            </div>
+
+            <!-- Hearback Drill -->
+            <div class="hearback-box">
+              <div class="hearback-head">
+                <span class="tag-amber">KIỂM TRA HEARBACK (PHI CÔNG READBACK)</span>
+                <button id="btn-speak-pilot-rb" class="btn btn-sm btn-ghost" type="button">🔊 Nghe phi công đọc lại</button>
+              </div>
+              <p id="atc-pilot-readback" class="hearback-quote"></p>
+              <button id="btn-reveal-hearback" class="btn btn-secondary btn-sm" type="button">Kiểm tra lỗi sai &amp; Câu sửa của ATC</button>
+              <div id="atc-hearback-answer" class="hearback-answer hidden">
+                <p id="atc-hearback-reason"></p>
+                <div class="hearback-fix">
+                  <span>Câu sửa chuẩn của ATC:</span>
+                  <strong id="atc-hearback-fix"></strong>
+                  <button id="btn-speak-fix" class="btn btn-sm btn-primary" type="button" style="margin-left:8px;">🔊 Nghe câu sửa</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- ==================== VIEW 5: LOCAL PDF VIEWER ==================== -->
     <div id="view-pdf" class="view-container hidden">
       <section class="panel">
@@ -474,6 +626,7 @@
   </footer>
 
   <script src="./js/aviation-english-data.js"></script>
+  <script src="./js/atc-sentences-data.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
