@@ -571,6 +571,13 @@ function generateDrill() {
     prompt = `${code}${digits}`;
     solution = `Dạng chữ-số: ${toIcaoSpeech(prompt)} | Hoặc đọc hãng: ${telephony} ${toIcaoSpeech(digits)}`;
     ttsText = `${telephony}, ${toIcaoTtsSpeech(digits)}`;
+    state.currentDrill = {
+      label, prompt, solution, ttsText,
+      acceptedForms: [
+        [...code.split('').map((c) => NATO_MAP[c]), ...digits.split('')],
+        [telephony.toLowerCase(), ...digits.split('')]
+      ]
+    };
   } else if (chosen === 'squawk') {
     const d = () => rand(0, 7);
     const sq = `${d()}${d()}${d()}${d()}`;
@@ -578,12 +585,27 @@ function generateDrill() {
     prompt = sq;
     solution = `Squawk ${toIcaoSpeech(sq)}`;
     ttsText = `Squawk, ${toIcaoTtsSpeech(sq)}`;
+    state.currentDrill = {
+      label, prompt, solution, ttsText,
+      acceptedForms: [
+        ['squawk', ...sq.split('')],
+        [...sq.split('')]
+      ]
+    };
   } else if (chosen === 'fl') {
     const fl = rand(10, 41) * 10;
     label = 'MỰC BAY (FLIGHT LEVEL)';
     prompt = `FL${fl}`;
     solution = `Flight Level ${toIcaoSpeech(String(fl))}`;
     ttsText = `Flight Level, ${toIcaoTtsSpeech(String(fl))}`;
+    state.currentDrill = {
+      label, prompt, solution, ttsText,
+      acceptedForms: [
+        ['flight', 'level', ...String(fl).split('')],
+        ['foxtrot', 'lima', ...String(fl).split('')],
+        [...String(fl).split('')]
+      ]
+    };
   } else {
     const whole = ['118', '119', '120', '121', '124', '125', '132'][rand(0, 6)];
     const dec = ['100', '250', '350', '500', '750', '800', '900'][rand(0, 6)];
@@ -591,15 +613,156 @@ function generateDrill() {
     prompt = `${whole}.${dec}`;
     solution = toIcaoSpeech(prompt);
     ttsText = toIcaoTtsSpeech(prompt);
+    state.currentDrill = {
+      label, prompt, solution, ttsText,
+      acceptedForms: [
+        [...whole.split(''), 'decimal', ...dec.split('')]
+      ]
+    };
   }
 
-  state.currentDrill = { label, prompt, solution, ttsText };
   document.getElementById('drill-label').textContent = label;
   document.getElementById('drill-prompt').textContent = prompt;
   document.getElementById('drill-answer-input').value = '';
   const solEl = document.getElementById('drill-solution');
-  solEl.textContent = '';
-  solEl.classList.add('hidden');
+  solEl.innerHTML = '';
+  solEl.className = 'drill-solution hidden';
+}
+
+/* ==================== FUZZY ICAO GRADER ==================== */
+const CANONICAL_NUM_ALIASES = {
+  '0': ['0', 'zero', 'oh'],
+  '1': ['1', 'one', 'wun'],
+  '2': ['2', 'two', 'too'],
+  '3': ['3', 'three', 'tree'],
+  '4': ['4', 'four', 'fower', 'for'],
+  '5': ['5', 'five', 'fife'],
+  '6': ['6', 'six'],
+  '7': ['7', 'seven'],
+  '8': ['8', 'eight', 'ait'],
+  '9': ['9', 'nine', 'niner'],
+  decimal: ['decimal', 'dayseemal', 'point', 'dot']
+};
+
+const NATO_SPELLING_ALIASES = {
+  alfa: ['alfa', 'alpha'],
+  juliett: ['juliett', 'juliet'],
+  xray: ['xray', 'x-ray'],
+  whiskey: ['whiskey', 'whisky'],
+  oscar: ['oscar', 'oskar']
+};
+
+function levenshtein(a, b) {
+  const m = a.length;
+  const n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
+function tokenizeUserDrillInput(raw) {
+  let cleaned = String(raw || '').toLowerCase().trim();
+  cleaned = cleaned.replace(/day[-\s]*see[-\s]*mal/g, ' decimal ');
+  cleaned = cleaned.replace(/x[-\s]*ray/g, ' xray ');
+  cleaned = cleaned.replace(/viet[-\s]*jet/g, ' vietjet ');
+  cleaned = cleaned.replace(/fow[-\s]*er/g, ' fower ');
+  cleaned = cleaned.replace(/sev[-\s]*en/g, ' seven ');
+  cleaned = cleaned.replace(/nin[-\s]*er/g, ' niner ');
+  // Split glued alphanumeric tokens like hvn214 or 118.100 into tokens
+  cleaned = cleaned.replace(/\./g, ' decimal ');
+  cleaned = cleaned.replace(/(\d)/g, ' $1 ');
+  return cleaned.split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+function matchSingleToken(userTok, expectedKey) {
+  const exp = String(expectedKey).toLowerCase();
+  const u = String(userTok).toLowerCase();
+
+  // 1. Numeric / decimal slot
+  if (CANONICAL_NUM_ALIASES[exp]) {
+    const aliases = CANONICAL_NUM_ALIASES[exp];
+    if (aliases.includes(u)) {
+      const isStrictIcao = u === exp || u === (ICAO_NUMBERS[exp] || '').replace(/-/g, '').toLowerCase() || (exp === 'decimal' && u === 'decimal');
+      return { ok: true, minorNote: isStrictIcao ? null : `"${userTok}" → chuẩn ICAO: ${ICAO_NUMBERS[exp] || 'Decimal'}` };
+    }
+    if (u.length >= 4) {
+      for (const al of aliases) {
+        if (al.length >= 4 && levenshtein(u, al) <= 1) {
+          return { ok: true, minorNote: `"${userTok}" (châm chước) → chuẩn: ${ICAO_NUMBERS[exp] || 'Decimal'}` };
+        }
+      }
+    }
+    return { ok: false };
+  }
+
+  // 2. NATO / word slot
+  if (u === exp) return { ok: true, minorNote: null };
+  const cleanExp = exp.replace(/-/g, '');
+  if (u === cleanExp) return { ok: true, minorNote: null };
+
+  const aliases = NATO_SPELLING_ALIASES[cleanExp];
+  if (aliases && aliases.includes(u)) {
+    return { ok: true, minorNote: `"${userTok}" (châm chước) → chuẩn ICAO: ${expectedKey}` };
+  }
+
+  const maxDist = cleanExp.length >= 7 ? 2 : cleanExp.length >= 4 ? 1 : 0;
+  if (maxDist > 0 && Math.abs(u.length - cleanExp.length) <= maxDist && levenshtein(u, cleanExp) <= maxDist) {
+    return { ok: true, minorNote: `"${userTok}" (gần đúng) → chuẩn: ${expectedKey}` };
+  }
+  return { ok: false };
+}
+
+function gradeDrillAnswer(rawInput, acceptedForms) {
+  const userTokens = tokenizeUserDrillInput(rawInput);
+  if (!userTokens.length) return { empty: true };
+
+  let best = null;
+  for (const form of acceptedForms) {
+    let correctCount = 0;
+    const details = [];
+    const notes = [];
+    const len = Math.max(form.length, userTokens.length);
+
+    for (let i = 0; i < form.length; i++) {
+      const expKey = form[i];
+      const uTok = userTokens[i];
+      const displayExp = ICAO_NUMBERS[expKey] || (expKey === 'decimal' ? 'Decimal' : expKey);
+      if (!uTok) {
+        details.push({ ok: false, text: `Thiếu "${displayExp}"` });
+        continue;
+      }
+      const res = matchSingleToken(uTok, expKey);
+      if (res.ok) {
+        correctCount++;
+        details.push({ ok: true, text: uTok });
+        if (res.minorNote) notes.push(res.minorNote);
+      } else {
+        details.push({ ok: false, text: `"${uTok}" ≠ ${displayExp}` });
+      }
+    }
+
+    const extraCount = Math.max(0, userTokens.length - form.length);
+    const score = correctCount / len;
+    if (!best || score > best.score || (score === best.score && form.length > best.expectedLen)) {
+      best = {
+        score,
+        correctCount,
+        expectedLen: form.length,
+        extraCount,
+        exactAll: correctCount === form.length && extraCount === 0,
+        details,
+        notes
+      };
+    }
+  }
+  return best;
 }
 
 function renderMetarDrill() {
@@ -726,7 +889,25 @@ function startAtcMicCheck() {
   rec.onresult = (event) => {
     const transcript = event.results[0][0].transcript;
     const sc = getActiveAtcScenario();
-    outEl.innerHTML = `<div><strong>Bạn vừa nói:</strong> <code>${escapeHtml(transcript)}</code></div><div class="panel-subtitle" style="margin-top:4px;">Đối chiếu với câu mẫu: <em>${escapeHtml(sc.fullText)}</em></div>`;
+    const expectedWords = sc.fullText.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+    const spokenWords = transcript.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean);
+
+    const matched = [];
+    const missed = [];
+    expectedWords.forEach((ew) => {
+      const hit = spokenWords.some((sw) => sw === ew || (ew.length >= 4 && levenshtein(sw, ew) <= 1) || (CANONICAL_NUM_ALIASES[ew]?.includes(sw)));
+      if (hit) matched.push(ew);
+      else missed.push(ew);
+    });
+    const pct = Math.round((matched.length / Math.max(1, expectedWords.length)) * 100);
+    const badge = pct >= 85 ? '✓ Nói rất tốt!' : pct >= 60 ? '⚠ Khá ổn, còn sót vài từ' : '✗ Cần luyện thêm theo cụm nhịp';
+
+    outEl.innerHTML = `
+      <div><strong>${badge} (Khớp ${pct}% — ${matched.length}/${expectedWords.length} từ)</strong></div>
+      <div style="margin-top:6px;"><strong>Bạn vừa nói:</strong> <code>${escapeHtml(transcript)}</code></div>
+      ${missed.length ? `<div class="panel-subtitle" style="margin-top:4px;">Từ bị thiếu/lệch: <span style="color:var(--gold);">${escapeHtml(missed.join(', '))}</span></div>` : ''}
+      <div class="panel-subtitle" style="margin-top:4px;">Câu chuẩn: <em>${escapeHtml(sc.fullText)}</em></div>
+    `;
   };
   rec.onerror = (event) => {
     outEl.innerHTML = `Không thu được giọng nói (${escapeHtml(event.error)}). Kiểm tra quyền Micro của trình duyệt và thử lại.`;
@@ -1034,18 +1215,58 @@ function init() {
     });
   });
 
-  const showDrillSolution = (msgPrefix = '') => {
+  const showDrillSolution = (html, statusClass = '') => {
     const solEl = document.getElementById('drill-solution');
-    solEl.textContent = `${msgPrefix}${state.currentDrill.solution}`;
-    solEl.classList.remove('hidden');
+    solEl.innerHTML = html;
+    solEl.className = `drill-solution ${statusClass}`.trim();
   };
 
-  document.getElementById('btn-drill-reveal')?.addEventListener('click', () => showDrillSolution('Đáp án chuẩn ICAO: '));
-  document.getElementById('btn-drill-check')?.addEventListener('click', () => {
-    const userAns = document.getElementById('drill-answer-input').value.trim().toLowerCase();
-    const expected = state.currentDrill.solution.toLowerCase();
-    const prefix = userAns && expected.includes(userAns) ? '✓ Khớp! ' : 'Đối chiếu chuẩn ICAO: ';
-    showDrillSolution(prefix);
+  document.getElementById('btn-drill-reveal')?.addEventListener('click', () => {
+    showDrillSolution(`<strong>Đáp án chuẩn ICAO:</strong> ${escapeHtml(state.currentDrill.solution)}`);
+  });
+
+  const runDrillCheck = () => {
+    const raw = document.getElementById('drill-answer-input').value;
+    const res = gradeDrillAnswer(raw, state.currentDrill.acceptedForms || []);
+    if (res.empty) {
+      showDrillSolution('⚠ Hãy gõ câu trả lời của bạn vào ô trên trước khi bấm Kiểm tra.', 'grade-warn');
+      return;
+    }
+
+    const tokenChips = res.details.map((d) =>
+      `<span class="grade-chip ${d.ok ? 'ok' : 'bad'}">${d.ok ? '✓' : '✗'} ${escapeHtml(d.text)}</span>`
+    ).join(' ');
+
+    const extraNote = res.extraCount > 0 ? `<div class="panel-subtitle" style="margin-top:6px;">⚠ Có ${res.extraCount} từ dư ở cuối câu.</div>` : '';
+    const minorNotes = res.notes.length ? `<div class="panel-subtitle" style="margin-top:6px;">💡 Châm chước chính tả: ${escapeHtml(res.notes.join(' • '))}</div>` : '';
+
+    if (res.exactAll) {
+      const verdict = res.notes.length
+        ? `✓ ĐẠT — Châm chước lỗi chính tả nhẹ (${res.correctCount}/${res.expectedLen} từ)`
+        : `✓ CHÍNH XÁC HOÀN TOÀN (${res.correctCount}/${res.expectedLen} từ)`;
+      showDrillSolution(`
+        <div class="grade-verdict pass">${verdict}</div>
+        <div class="grade-tokens">${tokenChips}</div>
+        ${minorNotes}
+        <div class="panel-subtitle" style="margin-top:6px;">Chuẩn ICAO: <strong>${escapeHtml(state.currentDrill.solution)}</strong></div>
+      `, res.notes.length ? 'grade-warn' : 'grade-pass');
+    } else {
+      showDrillSolution(`
+        <div class="grade-verdict fail">✗ CHƯA ĐÚNG (Đúng ${res.correctCount}/${res.expectedLen} từ)</div>
+        <div class="grade-tokens">${tokenChips}</div>
+        ${extraNote}
+        ${minorNotes}
+        <div class="panel-subtitle" style="margin-top:6px;">Đáp án chuẩn ICAO: <strong>${escapeHtml(state.currentDrill.solution)}</strong></div>
+      `, 'grade-fail');
+    }
+  };
+
+  document.getElementById('btn-drill-check')?.addEventListener('click', runDrillCheck);
+  document.getElementById('drill-answer-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runDrillCheck();
+    }
   });
   document.getElementById('btn-drill-speak')?.addEventListener('click', () => {
     speakText(state.currentDrill.ttsText || state.currentDrill.prompt, null, 1.0, false);
