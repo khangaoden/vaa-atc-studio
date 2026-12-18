@@ -259,18 +259,30 @@ function switchView(viewName) {
 
 function updateStats() {
   const unitVocabCount = UNITS.reduce((sum, u) => sum + u.vocab.length, 0);
-  const totalCount = unitVocabCount + ICAO_TERMS.length;
+  const basicsDone = ICAO_TERMS.filter((t) => state.mastered.has(`icao:${t.code}`)).length;
+  const unitsVocabDone = UNITS.reduce((sum, u) => sum + u.vocab.filter((v) => state.mastered.has(`u${u.id}:${v.term}`)).length, 0);
   const quizzedCount = Object.keys(state.unitQuizScores).length;
 
   const setTxt = (id, val) => {
     const el = document.getElementById(id);
     if (el) el.textContent = val;
   };
-  setTxt('stat-total-vocab', String(totalCount));
-  setTxt('stat-mastered', String(state.mastered.size));
-  setTxt('stat-units-quizzed', `${quizzedCount}/12`);
-  setTxt('progress-pill', `Đã thuộc: ${state.mastered.size} thẻ`);
+  setTxt('stat-basics-progress', `${basicsDone} / ${ICAO_TERMS.length}`);
+  setTxt('stat-units-vocab', `${unitsVocabDone} / ${unitVocabCount}`);
+  setTxt('stat-units-quizzed', `${quizzedCount} / 12`);
+  setTxt('step2-progress-tag', `${basicsDone} / ${ICAO_TERMS.length} thẻ`);
   setTxt('unit-overall-progress', `${quizzedCount} / 12 Units hoàn thành Quiz`);
+
+  // Suggest next un-quizzed Unit on Step 3 card
+  const nextUnit = UNITS.find((u) => !state.unitQuizScores[u.id]) || UNITS[0];
+  if (nextUnit) {
+    setTxt('step3-progress-tag', `Gợi ý: ${nextUnit.code}`);
+    const btn = document.getElementById('btn-continue-unit');
+    if (btn) {
+      btn.textContent = `Vào học ${nextUnit.code}: ${nextUnit.title} →`;
+      btn.dataset.nextUnitId = String(nextUnit.id);
+    }
+  }
 }
 
 function renderTermCards(items, targetEl, showUnitBadge = false) {
@@ -633,18 +645,23 @@ function init() {
   document.querySelectorAll('[data-jump-view]').forEach((btn) => {
     btn.addEventListener('click', () => switchView(btn.dataset.jumpView));
   });
-  document.getElementById('btn-goto-units')?.addEventListener('click', () => switchView('units'));
-  document.getElementById('btn-goto-drills')?.addEventListener('click', () => switchView('drills'));
-  document.getElementById('btn-goto-pdf')?.addEventListener('click', () => switchView('pdf'));
+  document.getElementById('btn-continue-unit')?.addEventListener('click', (e) => {
+    const id = Number(e.currentTarget.dataset.nextUnitId || '1');
+    state.activeUnitId = id;
+    state.fcIndex = 0;
+    state.fcFlipped = false;
+    renderActiveUnit();
+    switchView('units');
+  });
   document.getElementById('brand-home')?.addEventListener('click', (e) => {
     e.preventDefault();
     switchView('overview');
   });
 
-  // Overview glossary filter
-  document.querySelectorAll('#view-overview .chip').forEach((chip) => {
+  // Basics glossary filter
+  document.querySelectorAll('#view-basics .chip').forEach((chip) => {
     chip.addEventListener('click', () => {
-      document.querySelectorAll('#view-overview .chip').forEach((c) => c.classList.remove('active'));
+      document.querySelectorAll('#view-basics .chip').forEach((c) => c.classList.remove('active'));
       chip.classList.add('active');
       state.category = chip.dataset.cat || 'all';
       refreshGlossaryView();
