@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VAA ATC Studio — Học Thuật Ngữ & Thực Hành Kiểm Soát Không Lưu</title>
-  <meta name="description" content="Web học thuật ngữ chuyên ngành và thực hành Kiểm soát Không lưu (ATC) dành cho sinh viên Học viện Hàng không Việt Nam." />
+  <meta name="description" content="Ứng dụng web chạy trên laptop dành cho sinh viên Kiểm soát Không lưu Học viện Hàng không Việt Nam: Thuật ngữ ICAO, Giáo trình Aviation English 12 Units, Drill NATO và Luyện Readback R/T." />
   <link rel="icon" type="image/png" href="https://vau.edu.vn/wp-content/uploads/2026/08/cropped-Logo_VAA-2026-vuong.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,7 +12,6 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- Subtle Radar Grid Background -->
   <div class="radar-backdrop" aria-hidden="true">
     <div class="radar-rings"></div>
   </div>
@@ -20,7 +19,7 @@
   <!-- Top Command Header -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#top" class="brand" aria-label="VAA ATC Studio">
+      <a href="#top" class="brand" id="brand-home" aria-label="VAA ATC Studio">
         <div class="brand-logo-wrap">
           <img
             src="https://vau.edu.vn/wp-content/uploads/2026/08/cropped-Logo_VAA-2026-vuong.png"
@@ -35,14 +34,14 @@
           <div class="brand-title-row">
             <span class="brand-title">VAA ATC Studio</span>
             <span class="badge badge-live">
-              <span class="pulse-dot"></span>ICAO READY
+              <span class="pulse-dot"></span>PRIVATE LAPTOP APP
             </span>
           </div>
           <span class="brand-subtitle">Kiểm soát Không lưu • Học viện Hàng không Việt Nam</span>
         </div>
       </a>
 
-      <!-- Quick Lookup Bar -->
+      <!-- Global Quick Lookup -->
       <div class="search-box">
         <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
@@ -51,7 +50,7 @@
         <input
           id="quick-search"
           type="search"
-          placeholder="Tra nhanh thuật ngữ, mã ICAO (vd: QNH, VVTS, CAVOK)..."
+          placeholder="Tra thuật ngữ 12 Units, mã ICAO, sân bay VN (phím /)..."
           autocomplete="off"
           aria-label="Tra cứu nhanh thuật ngữ ATC"
         />
@@ -84,295 +83,401 @@
       </div>
     </div>
 
-    <!-- Navigation Strip -->
-    <nav class="subnav" aria-label="Điều hướng phân hệ">
+    <!-- Primary Workspace Tabs -->
+    <nav class="subnav" aria-label="Điều hướng phân hệ học tập">
       <div class="container subnav-inner">
-        <button class="nav-pill active" data-filter="all" type="button">Tổng quan</button>
-        <button class="nav-pill" data-filter="phase1" type="button">Kỳ này: Thuật ngữ &amp; R/T</button>
-        <button class="nav-pill" data-filter="phase2" type="button">Sắp tới: Thực hành TWR/APP/ACC</button>
-        <button class="nav-pill" data-filter="reference" type="button">Bảng tra nhanh ICAO &amp; Sân bay VN</button>
+        <button class="nav-pill active" data-view="overview" type="button">Tổng quan</button>
+        <button class="nav-pill" data-view="units" type="button">Giáo trình 12 Units (HK5)</button>
+        <button class="nav-pill" data-view="drills" type="button">Luyện NATO, Đọc Số &amp; METAR</button>
+        <button class="nav-pill" data-view="pdf" type="button">Mở Sách PDF Gốc</button>
         <span class="subnav-spacer"></span>
-        <span class="freq-tag" title="Tần số minh họa Tân Sơn Nhất Tower">TWR 118.100 MHz</span>
+        <span class="freq-tag" id="progress-pill">Đã thuộc: 0 thẻ</span>
       </div>
     </nav>
   </header>
 
   <main id="top" class="container main-content">
-    <!-- Hero / Briefing Section -->
-    <section class="briefing-card">
-      <div class="briefing-main">
-        <div class="briefing-eyebrow">
-          <span class="tag-amber">LỘ TRÌNH HỌC KSKL</span>
-          <span class="tag-mono">ICAO DOC 8400 • DOC 9432 • DOC 4444</span>
-        </div>
-        <h1>Trung tâm Luyện tập Thuật ngữ &amp; Điều hành Bay</h1>
-        <p class="briefing-desc">
-          Thiết kế theo hai giai đoạn học của sinh viên Kiểm soát Không lưu: nắm chắc <strong>thuật ngữ – viết tắt – liên lạc R/T chuẩn ICAO</strong> ở kỳ hiện tại, và sẵn sàng bước vào các bài tập <strong>băng phi diễn, TWR, APP, ACC</strong> ở kỳ thực hành.
-        </p>
-
-        <div class="briefing-cta">
-          <button id="btn-start-focus" class="btn btn-primary" type="button">
-            <span>Khởi động phiên ôn thuật ngữ</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
-              <path d="M5 12h14M13 5l7 7-7 7"></path>
-            </svg>
-          </button>
-          <button id="btn-open-reference" class="btn btn-secondary" type="button">
-            Tra bảng ICAO &amp; Sân bay VN
-          </button>
-        </div>
-      </div>
-
-      <!-- Daily Telemetry / Progress Overview -->
-      <aside class="telemetry-panel" aria-label="Tiến độ học tập">
-        <div class="telemetry-header">
-          <span class="telemetry-title">FLIGHT LOG HÔM NAY</span>
-          <span class="telemetry-status">STANDBY</span>
-        </div>
-        <div class="telemetry-grid">
-          <div class="metric-box">
-            <span class="metric-value" id="stat-terms">24</span>
-            <span class="metric-label">Thuật ngữ nền có sẵn</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-value" id="stat-mastered">0</span>
-            <span class="metric-label">Đã đánh dấu thuộc</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-value" id="stat-airports">6</span>
-            <span class="metric-label">Sân bay ICAO VN</span>
-          </div>
-          <div class="metric-box">
-            <span class="metric-value" id="stat-modules">6</span>
-            <span class="metric-label">Module lộ trình</span>
-          </div>
-        </div>
-        <div class="telemetry-note">
-          <span class="dot-green"></span>
-          <span>Sẵn sàng nạp thêm tài liệu CSV/JSON khi trường phát giáo trình.</span>
-        </div>
-      </aside>
-    </section>
-
-    <!-- Search Results Drawer (visible when typing in quick search) -->
+    <!-- Global Search Results Drawer -->
     <section id="search-results-section" class="panel hidden" aria-live="polite">
       <div class="panel-header">
         <div>
           <h2>Kết quả tra cứu nhanh</h2>
-          <p id="search-count" class="panel-subtitle">Đang tìm trong kho dữ liệu mẫu ICAO &amp; sân bay Việt Nam</p>
+          <p id="search-count" class="panel-subtitle">Đang tìm trong kho 12 Units &amp; dữ liệu ICAO</p>
         </div>
-        <button id="btn-clear-search" class="btn btn-ghost" type="button">Đóng tìm kiếm</button>
+        <button id="btn-clear-search" class="btn btn-ghost btn-sm" type="button">Đóng tìm kiếm</button>
       </div>
       <div id="search-results-grid" class="glossary-grid"></div>
     </section>
 
-    <!-- Phase 1: Current Semester Modules -->
-    <section class="module-section" data-phase="phase1">
-      <div class="section-heading">
-        <div>
-          <span class="section-kicker">GIAI ĐOẠN 1 • KỲ HIỆN TẠI</span>
-          <h2>Thuật ngữ Chuyên ngành &amp; Phản xạ R/T</h2>
+    <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+    <div id="view-overview" class="view-container">
+      <!-- Briefing Banner -->
+      <section class="briefing-card">
+        <div class="briefing-main">
+          <div class="briefing-eyebrow">
+            <span class="tag-amber">HK5 • THUẬT NGỮ CHUYÊN NGÀNH 1</span>
+            <span class="tag-mono">AVIATION ENGLISH (12 UNITS) + ICAO DOC 8400/9432</span>
+          </div>
+          <h1>Trung tâm Luyện tập Thuật ngữ &amp; Điều hành Bay</h1>
+          <p class="briefing-desc">
+            Phiên bản học tập riêng tư chạy trực tiếp trên laptop: tích hợp đầy đủ <strong>12 Units từ sách Aviation English (Macmillan)</strong> kèm <strong>Flashcard, đối thoại ATC–Pilot, trắc nghiệm từng Unit</strong> và <strong>phòng luyện phản xạ NATO/METAR</strong>.
+          </p>
+
+          <div class="briefing-cta">
+            <button id="btn-goto-units" class="btn btn-primary" type="button">
+              <span>Học Giáo trình 12 Units ngay</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7"></path>
+              </svg>
+            </button>
+            <button id="btn-goto-drills" class="btn btn-secondary" type="button">
+              Luyện NATO &amp; Số ICAO
+            </button>
+            <button id="btn-goto-pdf" class="btn btn-ghost" type="button">
+              Mở sách PDF gốc
+            </button>
+          </div>
         </div>
-        <span class="section-badge">Ưu tiên xây dựng trước</span>
-      </div>
 
-      <div class="modules-grid">
-        <article class="module-card module-ready">
-          <div class="module-top">
-            <span class="module-code">MOD-01</span>
-            <span class="status-pill status-ready">Sẵn sàng mở rộng</span>
+        <aside class="telemetry-panel" aria-label="Tiến độ học tập">
+          <div class="telemetry-header">
+            <span class="telemetry-title">FLIGHT LOG CÁ NHÂN</span>
+            <span class="telemetry-status">OFFLINE READY</span>
           </div>
-          <h3>Flashcard SRS Thuật ngữ ATC</h3>
-          <p>Học từ viết tắt &amp; thuật ngữ theo ngữ cảnh câu thoại chuẩn (Doc 8400 / Doc 4444). Hỗ trợ Import file riêng của lớp.</p>
-          <ul class="module-tags">
-            <li>Không phận &amp; Sân bay</li>
-            <li>Thiết bị dẫn đường</li>
-            <li>Khẩn nguy</li>
-          </ul>
-          <div class="module-footer">
-            <button class="btn-link module-action" data-target="reference-panel" type="button">Xem bộ thẻ mẫu →</button>
+          <div class="telemetry-grid">
+            <div class="metric-box">
+              <span class="metric-value" id="stat-total-vocab">0</span>
+              <span class="metric-label">Thuật ngữ 12 Units + ICAO</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-value" id="stat-mastered">0</span>
+              <span class="metric-label">Thẻ đã đánh dấu thuộc</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-value" id="stat-units-quizzed">0/12</span>
+              <span class="metric-label">Unit đã làm Quiz</span>
+            </div>
+            <div class="metric-box">
+              <span class="metric-value" id="stat-airports">6</span>
+              <span class="metric-label">Sân bay ICAO VN</span>
+            </div>
           </div>
-        </article>
+          <div class="backup-row">
+            <button id="btn-export-progress" class="btn btn-sm btn-secondary" type="button">Xuất sao lưu (.json)</button>
+            <label class="btn btn-sm btn-ghost file-label">
+              Khôi phục sao lưu
+              <input id="input-import-progress" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </aside>
+      </section>
 
-        <article class="module-card">
-          <div class="module-top">
-            <span class="module-code">MOD-02</span>
-            <span class="status-pill status-next">Bước tiếp theo</span>
+      <!-- Roadmap Cards -->
+      <section class="module-section">
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">LỘ TRÌNH 2 GIAI ĐOẠN</span>
+            <h2>Phân hệ Học Thuật ngữ &amp; Thực hành KSKL</h2>
           </div>
-          <h3>Drill NATO Phonetic &amp; Đọc Số</h3>
-          <p>Luyện phản xạ nhanh bảng chữ cái hàng không, số chuẩn ICAO (tree, fife, niner), Callsign, Squawk và tần số VHF.</p>
-          <ul class="module-tags">
-            <li>Alpha – Zulu</li>
-            <li>Squawk 4 số</li>
-            <li>Flight Level</li>
-          </ul>
-          <div class="module-footer">
-            <button class="btn-link module-action" data-target="nato-widget" type="button">Thử bảng NATO nhanh →</button>
-          </div>
-        </article>
-
-        <article class="module-card">
-          <div class="module-top">
-            <span class="module-code">MOD-03</span>
-            <span class="status-pill status-next">Bước tiếp theo</span>
-          </div>
-          <h3>Phòng Luyện Nghe &amp; Readback R/T</h3>
-          <p>Nghe giọng phi công/KSV qua bộ lọc tạp âm radio VHF, thực hành đọc lại (Readback) và chấm điểm từ khóa bắt buộc.</p>
-          <ul class="module-tags">
-            <li>Clearance Delivery</li>
-            <li>Tower / Approach</li>
-            <li>Web Speech API</li>
-          </ul>
-          <div class="module-footer">
-            <button class="btn-link module-action" data-target="rt-widget" type="button">Nghe thử câu thoại mẫu →</button>
-          </div>
-        </article>
-
-        <article class="module-card">
-          <div class="module-top">
-            <span class="module-code">MOD-04</span>
-            <span class="status-pill status-next">Bước tiếp theo</span>
-          </div>
-          <h3>Giải mã Bản tin METAR / ATIS</h3>
-          <p>Đọc nhanh hướng gió, tầm nhìn, hiện tượng thời tiết, trần mây và khí áp QNH từ bản tin thời tiết sân bay thực tế.</p>
-          <ul class="module-tags">
-            <li>METAR / TAF</li>
-            <li>CAVOK &amp; RVR</li>
-            <li>QNH / QFE</li>
-          </ul>
-          <div class="module-footer">
-            <button class="btn-link module-action" data-target="metar-widget" type="button">Xem mẫu METAR VVTS →</button>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- Phase 2: Practical Modules -->
-    <section class="module-section" data-phase="phase2">
-      <div class="section-heading">
-        <div>
-          <span class="section-kicker">GIAI ĐOẠN 2 • KỲ THỰC HÀNH SẮP TỚI</span>
-          <h2>Thực hành Điều hành Bay (TWR / APP / ACC)</h2>
+          <span class="section-badge">Đã kích hoạt Giai đoạn 1</span>
         </div>
-        <span class="section-badge badge-muted">Lộ trình mở rộng</span>
-      </div>
 
-      <div class="modules-grid modules-grid-2">
-        <article class="module-card module-upcoming">
-          <div class="module-top">
-            <span class="module-code">MOD-05</span>
-            <span class="status-pill status-plan">Kỳ thực hành</span>
+        <div class="modules-grid">
+          <article class="module-card module-ready">
+            <div class="module-top">
+              <span class="module-code">MOD-01</span>
+              <span class="status-pill status-ready">Đang hoạt động</span>
+            </div>
+            <h3>Giáo trình 12 Units (Thuật ngữ 1)</h3>
+            <p>Flashcard lật thẻ, mẫu câu thi nói ICAO Level 4, hội thoại ATC–Pilot có giọng đọc &amp; Quiz từng Unit.</p>
+            <div class="module-footer">
+              <button class="btn-link" data-jump-view="units" type="button">Mở 12 Units →</button>
+            </div>
+          </article>
+
+          <article class="module-card module-ready">
+            <div class="module-top">
+              <span class="module-code">MOD-02</span>
+              <span class="status-pill status-ready">Đang hoạt động</span>
+            </div>
+            <h3>Drill NATO Phonetic &amp; Đọc Số</h3>
+            <p>Sinh ngẫu nhiên Callsign VN, Squawk, Flight Level, Tần số VHF, Heading kèm đáp án đọc chuẩn ICAO.</p>
+            <div class="module-footer">
+              <button class="btn-link" data-jump-view="drills" type="button">Vào phòng Drill →</button>
+            </div>
+          </article>
+
+          <article class="module-card module-ready">
+            <div class="module-top">
+              <span class="module-code">MOD-03</span>
+              <span class="status-pill status-ready">Đang hoạt động</span>
+            </div>
+            <h3>Giải mã METAR &amp; Thuật ngữ ICAO</h3>
+            <p>Luyện đọc bản tin thời tiết METAR tại sân bay Việt Nam và tra nhanh 24 mã viết tắt ICAO cốt lõi.</p>
+            <div class="module-footer">
+              <button class="btn-link" data-jump-view="drills" type="button">Thử giải mã METAR →</button>
+            </div>
+          </article>
+
+          <article class="module-card module-upcoming">
+            <div class="module-top">
+              <span class="module-code">MOD-04</span>
+              <span class="status-pill status-plan">Kỳ thực hành</span>
+            </div>
+            <h3>Flight Strips &amp; Radar 2D</h3>
+            <p>Dành cho kỳ thực hành TWR / APP / ACC sắp tới: kéo thả băng phi diễn và cấp vector phân cách.</p>
+            <div class="module-footer">
+              <span class="panel-subtitle">Sẵn sàng mở rộng khi vào kỳ thực hành</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Quick Reference Grid -->
+      <section class="workspace-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Thuật ngữ Nền tảng ICAO (Doc 8400 / 4444)</h2>
+              <p class="panel-subtitle">Bấm vào thẻ để đánh dấu "Đã thuộc" — tiến độ tự lưu trên laptop</p>
+            </div>
+            <div class="filter-chips" role="group" aria-label="Lọc nhóm thuật ngữ">
+              <button class="chip active" data-cat="all" type="button">Tất cả</button>
+              <button class="chip" data-cat="airspace" type="button">Không phận</button>
+              <button class="chip" data-cat="weather" type="button">Thời tiết</button>
+              <button class="chip" data-cat="comms" type="button">Liên lạc &amp; Khẩn nguy</button>
+            </div>
           </div>
-          <h3>Bảng Băng Phi Diễn (Flight Progress Strips)</h3>
-          <p>Mô phỏng thao tác kéo thả, ghi chú và luân chuyển băng phi diễn tàu bay đi/đến qua các vị trí Clearance, Ground, Tower và Approach.</p>
-          <ul class="module-tags">
-            <li>Strip Marking</li>
-            <li>Slot &amp; Runway Assignment</li>
-            <li>Handover</li>
-          </ul>
-        </article>
+          <div id="glossary-grid" class="glossary-grid"></div>
+        </div>
 
-        <article class="module-card module-upcoming">
-          <div class="module-top">
-            <span class="module-code">MOD-06</span>
-            <span class="status-pill status-plan">Kỳ thực hành</span>
+        <div class="side-stack">
+          <div class="panel">
+            <div class="panel-header compact">
+              <div>
+                <h2>Mẫu liên lạc R/T trong ngày</h2>
+                <p class="panel-subtitle">Tân Sơn Nhất Tower (VVTS)</p>
+              </div>
+              <button id="btn-speak-rt" class="btn btn-sm btn-primary" type="button">Nghe phát âm</button>
+            </div>
+            <div class="rt-dialogue">
+              <div class="rt-line pilot">
+                <span class="rt-role">PILOT</span>
+                <p>“Tan Son Nhat Tower, <strong>Vietnam 214</strong>, ready for departure runway <strong>25R</strong>.”</p>
+              </div>
+              <div class="rt-line atc">
+                <span class="rt-role">ATC</span>
+                <p>“Vietnam 214, Tan Son Nhat Tower, wind 240 degrees 8 knots, <strong>runway 25R cleared for take-off</strong>.”</p>
+              </div>
+              <div class="rt-line readback">
+                <span class="rt-role">READBACK</span>
+                <p>“Cleared for take-off runway 25R, <strong>Vietnam 214</strong>.”</p>
+              </div>
+            </div>
+            <p class="widget-tip">Quy tắc vàng: Độ cao, đường băng, QNH, Heading và Callsign luôn phải được <strong>readback</strong> đầy đủ.</p>
           </div>
-          <h3>Mini Radar &amp; Phân cách Tàu bay</h3>
-          <p>Màn hình radar 2D mô phỏng tàu bay theo Heading, Speed, Altitude. Luyện cấp vector tiếp cận và phát hiện sớm xung đột phân cách.</p>
-          <ul class="module-tags">
-            <li>Radar Vectoring</li>
-            <li>Separation Minima</li>
-            <li>Holding Pattern</li>
-          </ul>
-        </article>
-      </div>
-    </section>
 
-    <!-- Interactive Main Dashboard Workspace: Quick Reference & Live Sample Widgets -->
-    <section id="reference-panel" class="workspace-grid" data-phase="reference">
-      <!-- Left: ICAO Glossary Sample -->
-      <div class="panel">
+          <div class="panel">
+            <div class="panel-header compact">
+              <div>
+                <h2>Sân bay ICAO Việt Nam</h2>
+                <p class="panel-subtitle">6 cảng hàng không chính</p>
+              </div>
+            </div>
+            <div class="airport-list">
+              <div class="airport-row"><code>VVNB</code><span>Nội Bài (Hà Nội)</span><span class="tag-mono">HAN</span></div>
+              <div class="airport-row"><code>VVTS</code><span>Tân Sơn Nhất (TP.HCM)</span><span class="tag-mono">SGN</span></div>
+              <div class="airport-row"><code>VVDN</code><span>Đà Nẵng</span><span class="tag-mono">DAD</span></div>
+              <div class="airport-row"><code>VVCR</code><span>Cam Ranh</span><span class="tag-mono">CXR</span></div>
+              <div class="airport-row"><code>VVPQ</code><span>Phú Quốc</span><span class="tag-mono">PQC</span></div>
+              <div class="airport-row"><code>VVCT</code><span>Cần Thơ</span><span class="tag-mono">VCA</span></div>
+            </div>
+            <div class="nato-mini" id="nato-mini" aria-label="Bảng chữ cái NATO thu gọn"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 2: 12 UNITS CURRICULUM ==================== -->
+    <div id="view-units" class="view-container hidden">
+      <section class="panel">
         <div class="panel-header">
           <div>
-            <h2>Thuật ngữ Nền tảng ICAO (Xem nhanh)</h2>
-            <p class="panel-subtitle">Bấm vào thẻ để đánh dấu "Đã thuộc" — tiến độ tự lưu trên trình duyệt</p>
+            <span class="section-kicker">GIÁO TRÌNH AVIATION ENGLISH (MACMILLAN)</span>
+            <h2>Chọn Unit để học (Unit 1 – Unit 12)</h2>
           </div>
-          <div class="filter-chips" role="group" aria-label="Lọc nhóm thuật ngữ">
-            <button class="chip active" data-cat="all" type="button">Tất cả</button>
-            <button class="chip" data-cat="airspace" type="button">Không phận</button>
-            <button class="chip" data-cat="weather" type="button">Thời tiết</button>
-            <button class="chip" data-cat="comms" type="button">Liên lạc &amp; Khẩn nguy</button>
+          <span class="tag-mono" id="unit-overall-progress">0 / 12 Units hoàn thành Quiz</span>
+        </div>
+        <div id="unit-selector-grid" class="unit-selector-grid"></div>
+      </section>
+
+      <section id="unit-workspace" class="panel">
+        <div class="unit-hero">
+          <div>
+            <div class="briefing-eyebrow">
+              <span class="tag-amber" id="active-unit-code">UNIT 1</span>
+              <span class="tag-mono" id="active-unit-stats">0/10 từ đã thuộc</span>
+            </div>
+            <h2 id="active-unit-title">Runway Incursion — Xâm nhập đường băng</h2>
+            <p id="active-unit-focus" class="panel-subtitle"></p>
+          </div>
+          <div class="unit-mode-tabs" role="tablist" aria-label="Chế độ học trong Unit">
+            <button class="mode-tab active" data-mode="flashcards" type="button">1. Flashcard &amp; Từ vựng</button>
+            <button class="mode-tab" data-mode="phrases" type="button">2. Mẫu câu Thi Nói</button>
+            <button class="mode-tab" data-mode="dialogue" type="button">3. Đối thoại ATC–Pilot</button>
+            <button class="mode-tab" data-mode="quiz" type="button">4. Trắc nghiệm Unit</button>
           </div>
         </div>
-        <div id="glossary-grid" class="glossary-grid"></div>
+
+        <!-- Mode A: Flashcards & Vocab List -->
+        <div id="unit-mode-flashcards" class="unit-mode-body">
+          <div class="flashcard-stage">
+            <div id="flashcard-box" class="flashcard" tabindex="0" role="button" aria-label="Bấm để lật thẻ Flashcard">
+              <div class="flashcard-top">
+                <span class="tag-mono" id="fc-counter">1 / 10</span>
+                <span class="term-check" id="fc-status-badge">Chưa thuộc</span>
+              </div>
+              <div class="flashcard-content" id="fc-front">
+                <div class="fc-term" id="fc-term">runway incursion</div>
+                <p class="fc-hint">Bấm vào thẻ (hoặc phím Space) để lật xem nghĩa tiếng Việt &amp; ví dụ</p>
+              </div>
+              <div class="flashcard-content hidden" id="fc-back">
+                <div class="fc-vi" id="fc-vi">Sự xâm nhập đường băng trái phép</div>
+                <div class="fc-en" id="fc-en">Unauthorized presence on a runway</div>
+                <blockquote class="fc-ex" id="fc-ex"></blockquote>
+              </div>
+            </div>
+
+            <div class="flashcard-controls">
+              <button id="fc-prev" class="btn btn-secondary" type="button">← Thẻ trước</button>
+              <button id="fc-speak" class="btn btn-ghost" type="button">🔊 Đọc tiếng Anh</button>
+              <button id="fc-toggle-mastered" class="btn btn-primary" type="button">✓ Đánh dấu đã thuộc</button>
+              <button id="fc-next" class="btn btn-secondary" type="button">Thẻ tiếp →</button>
+            </div>
+          </div>
+
+          <div class="unit-vocab-list-wrap">
+            <h3>Danh sách từ vựng trọng tâm trong Unit</h3>
+            <div id="unit-vocab-grid" class="glossary-grid"></div>
+          </div>
+        </div>
+
+        <!-- Mode B: Functional Phrases -->
+        <div id="unit-mode-phrases" class="unit-mode-body hidden">
+          <p class="panel-subtitle">Các mẫu câu Functional English &amp; R/T cốt lõi phục vụ thi nói ICAO Level 4 và xử lý tình huống:</p>
+          <div id="unit-phrases-list" class="phrases-list"></div>
+        </div>
+
+        <!-- Mode C: ATC-Pilot Dialogue -->
+        <div id="unit-mode-dialogue" class="unit-mode-body hidden">
+          <div class="dialogue-toolbar">
+            <div>
+              <h3 id="dialogue-title">Tình huống</h3>
+              <p class="panel-subtitle" id="dialogue-meta"></p>
+            </div>
+            <div class="dialogue-actions">
+              <button id="btn-play-dialogue" class="btn btn-primary btn-sm" type="button">🔊 Nghe toàn bộ hội thoại</button>
+              <button id="btn-toggle-hide-atc" class="btn btn-secondary btn-sm" type="button">Ẩn lời ATC (Tự đóng vai KSV)</button>
+              <button id="btn-toggle-hide-pilot" class="btn btn-secondary btn-sm" type="button">Ẩn lời Pilot</button>
+            </div>
+          </div>
+          <div id="unit-dialogue-lines" class="rt-dialogue"></div>
+        </div>
+
+        <!-- Mode D: Unit Quiz -->
+        <div id="unit-mode-quiz" class="unit-mode-body hidden">
+          <div id="unit-quiz-container" class="quiz-container"></div>
+          <div class="quiz-footer">
+            <div id="unit-quiz-result" class="quiz-result"></div>
+            <button id="btn-reset-quiz" class="btn btn-secondary btn-sm" type="button">Làm lại Quiz</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== VIEW 3: DRILLS (NATO & METAR) ==================== -->
+    <div id="view-drills" class="view-container hidden">
+      <div class="workspace-grid">
+        <!-- NATO & ICAO Number Drill -->
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <span class="section-kicker">PHẢN XẠ NHANH ICAO ANNEX 10</span>
+              <h2>Drill Đọc Callsign, Squawk, Độ cao &amp; Tần số</h2>
+            </div>
+            <div class="filter-chips" id="drill-type-chips">
+              <button class="chip active" data-drill="mix" type="button">Ngẫu nhiên</button>
+              <button class="chip" data-drill="callsign" type="button">Callsign VN</button>
+              <button class="chip" data-drill="squawk" type="button">Squawk</button>
+              <button class="chip" data-drill="fl" type="button">Flight Level</button>
+              <button class="chip" data-drill="freq" type="button">Tần số VHF</button>
+            </div>
+          </div>
+
+          <div class="drill-stage">
+            <div class="drill-type-label" id="drill-label">CALLSIGN HÀNG KHÔNG</div>
+            <div class="drill-prompt" id="drill-prompt">HVN214</div>
+            <div class="drill-sub" id="drill-sub">Đọc theo chuẩn bảng chữ cái &amp; số ICAO (niner, tree, fife...)</div>
+
+            <div class="drill-input-row">
+              <input id="drill-answer-input" type="text" placeholder="Gõ cách đọc ICAO (tùy chọn) rồi kiểm tra..." />
+              <button id="btn-drill-check" class="btn btn-primary" type="button">Kiểm tra</button>
+            </div>
+
+            <div id="drill-solution" class="drill-solution hidden"></div>
+
+            <div class="drill-actions">
+              <button id="btn-drill-speak" class="btn btn-secondary" type="button">🔊 Nghe máy đọc mẫu</button>
+              <button id="btn-drill-reveal" class="btn btn-ghost" type="button">Hiện đáp án chuẩn</button>
+              <button id="btn-drill-next" class="btn btn-primary" type="button">Đề tiếp theo →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- METAR Interactive Decoder -->
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <span class="section-kicker">KHÍ TƯỢNG HÀNG KHÔNG (ANNEX 3)</span>
+              <h2>Luyện giải mã bản tin METAR</h2>
+            </div>
+            <button id="btn-next-metar" class="btn btn-secondary btn-sm" type="button">Đổi sân bay →</button>
+          </div>
+
+          <div id="metar-drill-box">
+            <div class="metar-meta" id="metar-airport-name">VVTS — Tân Sơn Nhất</div>
+            <code class="metar-raw" id="metar-raw-code">METAR VVTS 180230Z 24008KT 9999 FEW020 SCT045 31/24 Q1011 NOSIG</code>
+            <div class="metar-qa" id="metar-qa"></div>
+            <button id="btn-toggle-metar-ans" class="btn btn-primary btn-sm" type="button" style="margin-top:12px;">Hiện / Ẩn giải mã chi tiết</button>
+            <div id="metar-breakdown-box" class="metar-breakdown hidden"></div>
+          </div>
+        </section>
       </div>
+    </div>
 
-      <!-- Right Column: Interactive Mini Tools -->
-      <div class="side-stack">
-        <!-- R/T Sample Card -->
-        <div id="rt-widget" class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>Mẫu liên lạc R/T trong ngày</h2>
-              <p class="panel-subtitle">Tân Sơn Nhất Tower (VVTS)</p>
-            </div>
-            <button id="btn-speak-rt" class="btn btn-sm btn-primary" type="button">Nghe phát âm</button>
+    <!-- ==================== VIEW 4: LOCAL PDF VIEWER ==================== -->
+    <div id="view-pdf" class="view-container hidden">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <span class="section-kicker">TÀI LIỆU CỤC BỘ TRÊN LAPTOP</span>
+            <h2>Mở sách PDF Aviation English ngay trong ứng dụng</h2>
+            <p class="panel-subtitle">File được đọc trực tiếp từ ổ đĩa laptop của bạn — không upload lên mạng.</p>
           </div>
-          <div class="rt-dialogue">
-            <div class="rt-line pilot">
-              <span class="rt-role">PILOT</span>
-              <p>“Tan Son Nhat Tower, <strong>Vietnam 214</strong>, ready for departure runway <strong>25R</strong>.”</p>
-            </div>
-            <div class="rt-line atc">
-              <span class="rt-role">ATC</span>
-              <p>“Vietnam 214, Tan Son Nhat Tower, wind 240 degrees 8 knots, <strong>runway 25R cleared for take-off</strong>.”</p>
-            </div>
-            <div class="rt-line readback">
-              <span class="rt-role">READBACK</span>
-              <p>“Cleared for take-off runway 25R, <strong>Vietnam 214</strong>.”</p>
-            </div>
-          </div>
-          <p class="widget-tip">Quy tắc vàng: Độ cao, đường băng (Cleared for take-off/land), QNH, Heading và Callsign luôn phải được <strong>readback</strong> đầy đủ.</p>
+          <label class="btn btn-primary file-label">
+            Chọn file PDF trên laptop
+            <input id="input-local-pdf" type="file" accept="application/pdf" class="hidden" />
+          </label>
         </div>
 
-        <!-- METAR Preview -->
-        <div id="metar-widget" class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>Mẫu bản tin METAR</h2>
-              <p class="panel-subtitle">Giải mã nhanh thời tiết sân bay</p>
-            </div>
-            <span class="tag-mono">VVTS</span>
-          </div>
-          <code class="metar-raw">METAR VVTS 180230Z 24008KT 9999 FEW020 SCT045 31/24 Q1011 NOSIG</code>
-          <div class="metar-breakdown">
-            <div><span>24008KT</span> Gió hướng 240°, tốc độ 8 knots</div>
-            <div><span>9999</span> Tầm nhìn &ge; 10 km</div>
-            <div><span>FEW020</span> Mây rải rác ít ở 2,000 ft</div>
-            <div><span>Q1011</span> Khí áp QNH 1011 hPa</div>
-          </div>
+        <div id="pdf-placeholder" class="pdf-empty-state">
+          <p><strong>Gợi ý đường dẫn file trên máy bạn:</strong></p>
+          <code>C:\Users\User\Documents\Aerospace University\HK5\Thuật ngữ 1\AVIATION ENGLISH MacMillan2008 Students book.pdf</code>
+          <p class="panel-subtitle" style="margin-top:10px;">Bấm nút <strong>"Chọn file PDF trên laptop"</strong> ở góc trên để xem song song hình vẽ sơ đồ đường băng, đồng hồ buồng lái và bài tập trong sách.</p>
         </div>
-
-        <!-- NATO & Vietnam Airports Quick Strip -->
-        <div id="nato-widget" class="panel">
-          <div class="panel-header compact">
-            <div>
-              <h2>Sân bay ICAO Việt Nam &amp; NATO</h2>
-              <p class="panel-subtitle">Dữ liệu chuẩn bị cho bài tập thực hành</p>
-            </div>
-          </div>
-          <div class="airport-list">
-            <div class="airport-row"><code>VVNB</code><span>Nội Bài (Hà Nội)</span><span class="tag-mono">HAN</span></div>
-            <div class="airport-row"><code>VVTS</code><span>Tân Sơn Nhất (TP.HCM)</span><span class="tag-mono">SGN</span></div>
-            <div class="airport-row"><code>VVDN</code><span>Đà Nẵng</span><span class="tag-mono">DAD</span></div>
-            <div class="airport-row"><code>VVCR</code><span>Cam Ranh</span><span class="tag-mono">CXR</span></div>
-            <div class="airport-row"><code>VVPQ</code><span>Phú Quốc</span><span class="tag-mono">PQC</span></div>
-            <div class="airport-row"><code>VVCT</code><span>Cần Thơ</span><span class="tag-mono">VCA</span></div>
-          </div>
-          <div class="nato-mini" id="nato-mini" aria-label="Bảng chữ cái NATO thu gọn"></div>
-        </div>
-      </div>
-    </section>
+        <iframe id="pdf-frame" class="pdf-frame hidden" title="Trình xem PDF cục bộ"></iframe>
+      </section>
+    </div>
   </main>
 
   <footer class="footer">
@@ -385,14 +490,15 @@
           referrerpolicy="no-referrer"
           onerror="this.style.display='none';"
         />
-        <span><strong>VAA ATC Studio</strong> — Nền tảng học thuật ngữ &amp; thực hành Kiểm soát Không lưu</span>
+        <span><strong>VAA ATC Studio</strong> — Phiên bản học tập Private trên Laptop</span>
       </div>
       <div class="footer-meta">
-        <span>Static Web • GitHub Pages Ready</span>
+        <span>Repo GitHub: Private • Local Storage Enabled</span>
       </div>
     </div>
   </footer>
 
+  <script src="./js/aviation-english-data.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
