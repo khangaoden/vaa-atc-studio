@@ -1,4 +1,5 @@
-// Dữ liệu nền chuẩn ICAO (Doc 8400, Doc 9432, Doc 4444) để hiển thị & tra cứu trên giao diện chính
+// VAA ATC Studio — Logic tương tác cho Dashboard, 12 Units Aviation English, Drill NATO & METAR, và PDF Cục bộ
+
 const ICAO_TERMS = [
   { code: 'QNH', full: 'Altimeter Sub-scale Setting (Mean Sea Level)', vi: 'Khí áp mực nước biển trung bình (đọc độ cao Altitude)', cat: 'weather' },
   { code: 'QFE', full: 'Atmospheric Pressure at Aerodrome Elevation', vi: 'Khí áp tại cao trình sân bay (đọc chiều cao Height)', cat: 'weather' },
@@ -20,7 +21,7 @@ const ICAO_TERMS = [
   { code: 'READBACK', full: 'Pilot Confirmation of Clearance', vi: 'Phi công đọc lại huấn lệnh để KSV kiểm tra (Hearback)', cat: 'comms' },
   { code: 'WILCO', full: 'Will Comply', vi: 'Đã hiểu và sẽ thực hiện đúng huấn lệnh', cat: 'comms' },
   { code: 'ROGER', full: 'I Have Received All of Your Last Transmission', vi: 'Đã nhận đủ thông tin vừa phát (không dùng thay cho Readback)', cat: 'comms' },
-  { code: 'PAN-PAN', full: 'Urgency Signal', vi: 'Tín hiệu khẩn cấp (mức độ thấp hơn Mayday, chưa đe dọa tính mạng ngay)', cat: 'comms' },
+  { code: 'PAN-PAN', full: 'Urgency Signal', vi: 'Tín hiệu khẩn cấp (mức độ thấp hơn Mayday)', cat: 'comms' },
   { code: 'MAYDAY', full: 'Distress Signal', vi: 'Tín hiệu cấp cứu (nguy hiểm nghiêm trọng, cần trợ giúp tức thì)', cat: 'comms' },
   { code: 'GO AROUND', full: 'Missed Approach / Abort Landing', vi: 'Bay vòng lại, hủy tiếp cận hạ cánh', cat: 'comms' },
   { code: 'HOLD SHORT', full: 'Stop Before Specified Point/Runway', vi: 'Dừng lại trước điểm quy định / không xâm nhập đường băng', cat: 'comms' }
@@ -35,34 +36,88 @@ const VN_AIRPORTS = [
   { code: 'VVCT', full: 'Can Tho International Airport', vi: 'Sân bay Quốc tế Cần Thơ — IATA: VCA', cat: 'airspace' }
 ];
 
-const NATO_ALPHABET = [
-  ['A', 'Alfa'], ['B', 'Bravo'], ['C', 'Charlie'], ['D', 'Delta'],
-  ['E', 'Echo'], ['F', 'Foxtrot'], ['G', 'Golf'], ['H', 'Hotel'],
-  ['I', 'India'], ['J', 'Juliett'], ['K', 'Kilo'], ['L', 'Lima'],
-  ['M', 'Mike'], ['N', 'November'], ['O', 'Oscar'], ['P', 'Papa'],
-  ['Q', 'Quebec'], ['R', 'Romeo'], ['S', 'Sierra'], ['T', 'Tango'],
-  ['U', 'Uniform'], ['V', 'Victor'], ['W', 'Whiskey'], ['X', 'X-ray'],
-  ['Y', 'Yankee'], ['Z', 'Zulu']
+const NATO_MAP = {
+  A: 'Alfa', B: 'Bravo', C: 'Charlie', D: 'Delta', E: 'Echo', F: 'Foxtrot',
+  G: 'Golf', H: 'Hotel', I: 'India', J: 'Juliett', K: 'Kilo', L: 'Lima',
+  M: 'Mike', N: 'November', O: 'Oscar', P: 'Papa', Q: 'Quebec', R: 'Romeo',
+  S: 'Sierra', T: 'Tango', U: 'Uniform', V: 'Victor', W: 'Whiskey', X: 'X-ray',
+  Y: 'Yankee', Z: 'Zulu'
+};
+
+const ICAO_NUMBERS = {
+  '0': 'Zero', '1': 'One', '2': 'Two', '3': 'Tree', '4': 'Fower',
+  '5': 'Fife', '6': 'Six', '7': 'Seven', '8': 'Ait', '9': 'Niner', '.': 'Decimal'
+};
+
+const METAR_SAMPLES = [
+  {
+    name: 'VVTS — Tân Sơn Nhất (TP.HCM)',
+    raw: 'METAR VVTS 180230Z 24008KT 9999 FEW020 SCT045 31/24 Q1011 NOSIG',
+    items: [
+      ['180230Z', 'Ngày 18 trong tháng, lúc 02:30 UTC (Zulu)'],
+      ['24008KT', 'Gió từ hướng 240°, tốc độ 8 knots'],
+      ['9999', 'Tầm nhìn ngang >= 10 km'],
+      ['FEW020 SCT045', 'Mây ít ở 2,000 ft, rải rác ở 4,500 ft'],
+      ['31/24', 'Nhiệt độ 31°C / Điểm sương 24°C'],
+      ['Q1011 NOSIG', 'Khí áp QNH 1011 hPa, không thay đổi đáng kể']
+    ]
+  },
+  {
+    name: 'VVNB — Nội Bài (Hà Nội)',
+    raw: 'METAR VVNB 180300Z 11012G20KT 3000 -RA BR BKN012 OVC025 19/18 Q1018 TEMPO 1500 TSRA',
+    items: [
+      ['11012G20KT', 'Gió 110°, 12 knots giật 20 knots (Gust)'],
+      ['3000 -RA BR', 'Tầm nhìn 3,000 m, mưa nhẹ (-RA) và mù ẩm (BR)'],
+      ['BKN012 OVC025', 'Mây nhiều 1,200 ft, u ám hoàn toàn 2,500 ft'],
+      ['Q1018', 'Khí áp QNH 1018 hPa'],
+      ['TEMPO 1500 TSRA', 'Tạm thời tầm nhìn giảm 1,500 m kèm dông mưa (TSRA)']
+    ]
+  },
+  {
+    name: 'VVDN — Đà Nẵng',
+    raw: 'METAR VVDN 180200Z 35015KT CAVOK 28/21 Q1014 NOSIG',
+    items: [
+      ['35015KT', 'Gió hướng 350° (Bắc), tốc độ 15 knots'],
+      ['CAVOK', 'Tầm nhìn >= 10 km, không mây dưới 5,000 ft, không thời tiết nguy hiểm'],
+      ['28/21', 'Nhiệt độ 28°C / Điểm sương 21°C'],
+      ['Q1014', 'Khí áp QNH 1014 hPa']
+    ]
+  }
 ];
 
-const STORAGE_MASTERED = 'vaa_atc_mastered_v1';
+const STORAGE_MASTERED = 'vaa_atc_mastered_v2';
+const STORAGE_QUIZ = 'vaa_atc_unit_quiz_v1';
 const STORAGE_THEME = 'vaa_atc_theme_v1';
 
+const UNITS = Array.isArray(window.AVIATION_UNITS) ? window.AVIATION_UNITS : [];
+
 const state = {
+  view: 'overview',
   category: 'all',
-  mastered: new Set(JSON.parse(localStorage.getItem(STORAGE_MASTERED) || '[]'))
+  activeUnitId: 1,
+  unitMode: 'flashcards',
+  fcIndex: 0,
+  fcFlipped: false,
+  hideRole: null,
+  quizAnswers: {},
+  drillFilter: 'mix',
+  currentDrill: null,
+  metarIndex: 0,
+  mastered: new Set(JSON.parse(localStorage.getItem(STORAGE_MASTERED) || '[]')),
+  unitQuizScores: JSON.parse(localStorage.getItem(STORAGE_QUIZ) || '{}')
 };
+
+function saveMastered() {
+  localStorage.setItem(STORAGE_MASTERED, JSON.stringify([...state.mastered]));
+}
 
 function updateClocks() {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
-  const zulu = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}Z`;
-  const local = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-
   const zEl = document.getElementById('zulu-clock');
   const lEl = document.getElementById('local-clock');
-  if (zEl) zEl.textContent = zulu;
-  if (lEl) lEl.textContent = local;
+  if (zEl) zEl.textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}Z`;
+  if (lEl) lEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
 function applyTheme(theme) {
@@ -76,26 +131,77 @@ function applyTheme(theme) {
   }
 }
 
-function renderGlossary(items, targetEl) {
+function speakText(text, rate = 0.98, pitch = 1.0) {
+  if (!('speechSynthesis' in window)) {
+    alert('Trình duyệt của bạn chưa hỗ trợ đọc giọng nói (Web Speech API).');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.rate = rate;
+  utter.pitch = pitch;
+  window.speechSynthesis.speak(utter);
+}
+
+function switchView(viewName) {
+  state.view = viewName;
+  document.querySelectorAll('.view-container').forEach((el) => {
+    el.classList.toggle('hidden', el.id !== `view-${viewName}`);
+  });
+  document.querySelectorAll('.nav-pill').forEach((pill) => {
+    pill.classList.toggle('active', pill.dataset.view === viewName);
+  });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateStats() {
+  const unitVocabCount = UNITS.reduce((sum, u) => sum + u.vocab.length, 0);
+  const totalCount = unitVocabCount + ICAO_TERMS.length;
+  const quizzedCount = Object.keys(state.unitQuizScores).length;
+
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt('stat-total-vocab', String(totalCount));
+  setTxt('stat-mastered', String(state.mastered.size));
+  setTxt('stat-units-quizzed', `${quizzedCount}/12`);
+  setTxt('progress-pill', `Đã thuộc: ${state.mastered.size} thẻ`);
+  setTxt('unit-overall-progress', `${quizzedCount} / 12 Units hoàn thành Quiz`);
+}
+
+function renderTermCards(items, targetEl, showUnitBadge = false) {
   if (!targetEl) return;
   if (!items.length) {
     targetEl.innerHTML = '<p class="panel-subtitle">Không tìm thấy thuật ngữ phù hợp.</p>';
     return;
   }
-
   targetEl.innerHTML = items.map((item) => {
-    const isDone = state.mastered.has(item.code);
+    const key = item.key || item.code || item.term;
+    const isDone = state.mastered.has(key);
+    const title = item.code || item.term;
+    const subtitle = item.full || item.en;
+    const jumpAttr = item.unitId ? `data-jump-unit="${item.unitId}"` : '';
     return `
-      <article class="term-card ${isDone ? 'mastered' : ''}" data-code="${item.code}" tabindex="0" role="button" aria-pressed="${isDone}">
+      <article class="term-card ${isDone ? 'mastered' : ''}" data-key="${escapeHtml(key)}" ${jumpAttr} tabindex="0" role="button">
         <div class="term-head">
-          <span class="term-code">${item.code}</span>
+          <span class="term-code">${escapeHtml(title)} ${showUnitBadge && item.unitCode ? `<span class="tag-mono">${escapeHtml(item.unitCode)}</span>` : ''}</span>
           <span class="term-check">${isDone ? '✓ Đã thuộc' : 'Đánh dấu'}</span>
         </div>
-        <div class="term-full">${item.full}</div>
-        <div class="term-vi">${item.vi}</div>
+        <div class="term-full">${escapeHtml(subtitle)}</div>
+        <div class="term-vi">${escapeHtml(item.vi)}</div>
       </article>
     `;
   }).join('');
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 function refreshGlossaryView() {
@@ -103,28 +209,22 @@ function refreshGlossaryView() {
   const filtered = state.category === 'all'
     ? ICAO_TERMS
     : ICAO_TERMS.filter((t) => t.cat === state.category);
-  renderGlossary(filtered, grid);
-
-  const statMastered = document.getElementById('stat-mastered');
-  const statTerms = document.getElementById('stat-terms');
-  if (statMastered) statMastered.textContent = String(state.mastered.size);
-  if (statTerms) statTerms.textContent = String(ICAO_TERMS.length);
+  renderTermCards(filtered.map((t) => ({ ...t, key: `icao:${t.code}` })), grid);
 }
 
-function toggleMastered(code) {
-  if (!code) return;
-  if (state.mastered.has(code)) {
-    state.mastered.delete(code);
+function toggleMastered(key) {
+  if (!key) return;
+  if (state.mastered.has(key)) {
+    state.mastered.delete(key);
   } else {
-    state.mastered.add(code);
+    state.mastered.add(key);
   }
-  localStorage.setItem(STORAGE_MASTERED, JSON.stringify([...state.mastered]));
+  saveMastered();
+  updateStats();
   refreshGlossaryView();
-
-  const searchInput = document.getElementById('quick-search');
-  if (searchInput && searchInput.value.trim()) {
-    handleSearch(searchInput.value);
-  }
+  if (state.view === 'units') renderActiveUnit();
+  const q = document.getElementById('quick-search')?.value.trim();
+  if (q) handleSearch(q);
 }
 
 function handleSearch(query) {
@@ -138,8 +238,20 @@ function handleSearch(query) {
     return;
   }
 
-  const pool = [...ICAO_TERMS, ...VN_AIRPORTS];
-  const matches = pool.filter((item) =>
+  const unitPool = UNITS.flatMap((u) =>
+    u.vocab.map((v) => ({
+      key: `u${u.id}:${v.term}`,
+      code: v.term,
+      full: v.en,
+      vi: v.vi,
+      unitId: u.id,
+      unitCode: u.code
+    }))
+  );
+  const icaoPool = ICAO_TERMS.map((t) => ({ ...t, key: `icao:${t.code}` }));
+  const airportPool = VN_AIRPORTS.map((a) => ({ ...a, key: `apt:${a.code}` }));
+
+  const matches = [...unitPool, ...icaoPool, ...airportPool].filter((item) =>
     item.code.toLowerCase().includes(q) ||
     item.full.toLowerCase().includes(q) ||
     item.vi.toLowerCase().includes(q)
@@ -147,126 +259,497 @@ function handleSearch(query) {
 
   section?.classList.remove('hidden');
   if (count) count.textContent = `Tìm thấy ${matches.length} kết quả cho "${query.trim()}"`;
-  renderGlossary(matches, grid);
+  renderTermCards(matches.slice(0, 20), grid, true);
 }
 
 function renderNatoMini() {
   const container = document.getElementById('nato-mini');
   if (!container) return;
-  container.innerHTML = NATO_ALPHABET
+  container.innerHTML = Object.entries(NATO_MAP)
     .map(([letter, word]) => `<span class="nato-chip"><strong>${letter}</strong> ${word}</span>`)
     .join('');
 }
 
-function speakSampleRT() {
-  if (!('speechSynthesis' in window)) {
-    alert('Trình duyệt của bạn chưa hỗ trợ đọc giọng nói (Web Speech API).');
-    return;
+/* ==================== 12 UNITS CURRICULUM ==================== */
+function getActiveUnit() {
+  return UNITS.find((u) => u.id === state.activeUnitId) || UNITS[0];
+}
+
+function renderUnitSelector() {
+  const grid = document.getElementById('unit-selector-grid');
+  if (!grid) return;
+  grid.innerHTML = UNITS.map((u) => {
+    const doneVocab = u.vocab.filter((v) => state.mastered.has(`u${u.id}:${v.term}`)).length;
+    const quizScore = state.unitQuizScores[u.id];
+    const badge = quizScore ? `Quiz ${quizScore.correct}/${quizScore.total}` : `${doneVocab}/${u.vocab.length} thẻ`;
+    return `
+      <button type="button" class="unit-tile ${u.id === state.activeUnitId ? 'active' : ''}" data-unit-id="${u.id}">
+        <div class="unit-tile-top">
+          <span>${u.code}</span>
+          <span>${badge}</span>
+        </div>
+        <div class="unit-tile-title">${escapeHtml(u.title)}</div>
+        <div class="unit-tile-vi">${escapeHtml(u.titleVi)}</div>
+      </button>
+    `;
+  }).join('');
+}
+
+function renderActiveUnit() {
+  const unit = getActiveUnit();
+  if (!unit) return;
+
+  renderUnitSelector();
+
+  const doneCount = unit.vocab.filter((v) => state.mastered.has(`u${unit.id}:${v.term}`)).length;
+  document.getElementById('active-unit-code').textContent = unit.code;
+  document.getElementById('active-unit-stats').textContent = `${doneCount}/${unit.vocab.length} từ đã thuộc`;
+  document.getElementById('active-unit-title').textContent = `${unit.title} — ${unit.titleVi}`;
+  document.getElementById('active-unit-focus').textContent = unit.focus;
+
+  // Toggle mode panels
+  document.querySelectorAll('.mode-tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.dataset.mode === state.unitMode);
+  });
+  ['flashcards', 'phrases', 'dialogue', 'quiz'].forEach((m) => {
+    document.getElementById(`unit-mode-${m}`)?.classList.toggle('hidden', state.unitMode !== m);
+  });
+
+  // 1. Flashcards & Vocab List
+  if (state.fcIndex >= unit.vocab.length) state.fcIndex = 0;
+  const card = unit.vocab[state.fcIndex];
+  const cardKey = `u${unit.id}:${card.term}`;
+  const isDone = state.mastered.has(cardKey);
+
+  document.getElementById('fc-counter').textContent = `${state.fcIndex + 1} / ${unit.vocab.length}`;
+  const statusBadge = document.getElementById('fc-status-badge');
+  statusBadge.textContent = isDone ? '✓ Đã thuộc' : 'Chưa thuộc';
+  statusBadge.style.background = isDone ? 'var(--emerald-soft)' : '';
+  statusBadge.style.color = isDone ? 'var(--emerald)' : '';
+
+  document.getElementById('fc-term').textContent = card.term;
+  document.getElementById('fc-vi').textContent = card.vi;
+  document.getElementById('fc-en').textContent = card.en;
+  document.getElementById('fc-ex').textContent = `“${card.ex}”`;
+  document.getElementById('fc-front').classList.toggle('hidden', state.fcFlipped);
+  document.getElementById('fc-back').classList.toggle('hidden', !state.fcFlipped);
+
+  const vocabGrid = document.getElementById('unit-vocab-grid');
+  renderTermCards(unit.vocab.map((v) => ({
+    key: `u${unit.id}:${v.term}`,
+    code: v.term,
+    full: v.en,
+    vi: v.vi
+  })), vocabGrid);
+
+  // 2. Functional Phrases
+  const phrasesList = document.getElementById('unit-phrases-list');
+  phrasesList.innerHTML = unit.phrases.map((p, idx) => `
+    <div class="phrase-row">
+      <div>
+        <div class="phrase-en">${escapeHtml(p.phrase)}</div>
+        <div class="phrase-vi">${escapeHtml(p.vi)}</div>
+        <div class="phrase-usage">${escapeHtml(p.usage)}</div>
+      </div>
+      <button class="btn btn-sm btn-secondary btn-speak-phrase" data-phrase-idx="${idx}" type="button">🔊 Nghe</button>
+    </div>
+  `).join('');
+
+  // 3. Dialogue
+  document.getElementById('dialogue-title').textContent = unit.scenario.title;
+  document.getElementById('dialogue-meta').textContent = `Callsign: ${unit.scenario.callsign} • Vị trí: ${unit.scenario.position}`;
+  const dialogueBox = document.getElementById('unit-dialogue-lines');
+  dialogueBox.innerHTML = unit.scenario.lines.map((line) => {
+    const isPilot = line.role === 'PILOT';
+    const isMasked = (state.hideRole === 'ATC' && !isPilot) || (state.hideRole === 'PILOT' && isPilot);
+    return `
+      <div class="rt-line ${isPilot ? 'pilot' : 'atc'} ${isMasked ? 'masked' : ''}" title="${isMasked ? 'Di chuột để xem gợi ý' : ''}">
+        <span class="rt-role">${line.role}</span>
+        <p>${escapeHtml(line.text)}</p>
+      </div>
+    `;
+  }).join('');
+
+  // 4. Quiz
+  renderUnitQuiz(unit);
+}
+
+function renderUnitQuiz(unit) {
+  const container = document.getElementById('unit-quiz-container');
+  const resultEl = document.getElementById('unit-quiz-result');
+  const unitAns = state.quizAnswers[unit.id] || {};
+
+  container.innerHTML = unit.quiz.map((qItem, qIdx) => {
+    const chosen = unitAns[qIdx];
+    const answered = chosen !== undefined;
+    return `
+      <div class="quiz-item">
+        <div class="quiz-q">Câu ${qIdx + 1}: ${escapeHtml(qItem.q)}</div>
+        <div class="quiz-opts">
+          ${qItem.opts.map((opt, oIdx) => {
+            let cls = 'quiz-opt';
+            if (answered) {
+              if (oIdx === qItem.ans) cls += ' correct';
+              else if (oIdx === chosen) cls += ' wrong';
+            }
+            return `<button type="button" class="${cls}" data-qidx="${qIdx}" data-oidx="${oIdx}" ${answered ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
+          }).join('')}
+        </div>
+        ${answered ? `<div class="quiz-exp">💡 ${escapeHtml(qItem.exp)}</div>` : ''}
+      </div>
+    `;
+  }).join('');
+
+  const total = unit.quiz.length;
+  const answeredCount = Object.keys(unitAns).length;
+  if (answeredCount === total) {
+    const correct = unit.quiz.reduce((sum, qItem, i) => sum + (unitAns[i] === qItem.ans ? 1 : 0), 0);
+    state.unitQuizScores[unit.id] = { correct, total };
+    localStorage.setItem(STORAGE_QUIZ, JSON.stringify(state.unitQuizScores));
+    updateStats();
+    renderUnitSelector();
+    resultEl.textContent = `Hoàn thành: ${correct}/${total} câu đúng!`;
+  } else {
+    resultEl.textContent = `Đã trả lời ${answeredCount}/${total} câu`;
+  }
+}
+
+/* ==================== DRILLS: NATO, NUMBERS & METAR ==================== */
+function toIcaoSpeech(text) {
+  return text.toUpperCase().split('').map((ch) => {
+    if (NATO_MAP[ch]) return NATO_MAP[ch];
+    if (ICAO_NUMBERS[ch]) return ICAO_NUMBERS[ch];
+    return ch;
+  }).join(' ');
+}
+
+function generateDrill() {
+  const types = state.drillFilter === 'mix' ? ['callsign', 'squawk', 'fl', 'freq'] : [state.drillFilter];
+  const chosen = types[Math.floor(Math.random() * types.length)];
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  let label = '';
+  let prompt = '';
+  let solution = '';
+
+  if (chosen === 'callsign') {
+    const prefixes = [
+      ['HVN', 'Vietnam'], ['VJC', 'VietJet'], ['BAV', 'Bamboo'], ['PIC', 'Pacific']
+    ];
+    const [code, telephony] = prefixes[rand(0, prefixes.length - 1)];
+    const digits = `${rand(1, 9)}${rand(0, 9)}${rand(0, 9)}`;
+    label = 'CALLSIGN HÀNG KHÔNG VIỆT NAM';
+    prompt = `${code}${digits}`;
+    solution = `Dạng chữ-số: ${toIcaoSpeech(prompt)} | Hoặc đọc hãng: ${telephony} ${toIcaoSpeech(digits)}`;
+  } else if (chosen === 'squawk') {
+    const d = () => rand(0, 7);
+    const sq = `${d()}${d()}${d()}${d()}`;
+    label = 'MÃ PHÁT ĐÁP SSR (SQUAWK 0–7)';
+    prompt = sq;
+    solution = `Squawk ${toIcaoSpeech(sq)}`;
+  } else if (chosen === 'fl') {
+    const fl = rand(10, 41) * 10;
+    label = 'MỰC BAY (FLIGHT LEVEL)';
+    prompt = `FL${fl}`;
+    solution = `Flight Level ${toIcaoSpeech(String(fl))}`;
+  } else {
+    const whole = ['118', '119', '120', '121', '124', '125', '132'][rand(0, 6)];
+    const dec = ['100', '250', '350', '500', '750', '800', '900'][rand(0, 6)];
+    label = 'TẦN SỐ VÔ TUYẾN VHF (MHz)';
+    prompt = `${whole}.${dec}`;
+    solution = toIcaoSpeech(prompt);
   }
 
-  window.speechSynthesis.cancel();
-  const lines = [
-    'Tan Son Nhat Tower, Vietnam two one four, ready for departure runway two fife right.',
-    'Vietnam two one four, Tan Son Nhat Tower, wind two four zero degrees eight knots, runway two fife right cleared for take-off.',
-    'Cleared for take-off runway two fife right, Vietnam two one four.'
-  ];
-
-  lines.forEach((text, index) => {
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'en-US';
-    utter.rate = index === 1 ? 1.05 : 0.98;
-    utter.pitch = index === 1 ? 0.92 : 1.06;
-    window.speechSynthesis.speak(utter);
-  });
+  state.currentDrill = { label, prompt, solution };
+  document.getElementById('drill-label').textContent = label;
+  document.getElementById('drill-prompt').textContent = prompt;
+  document.getElementById('drill-answer-input').value = '';
+  const solEl = document.getElementById('drill-solution');
+  solEl.textContent = '';
+  solEl.classList.add('hidden');
 }
 
-function setupNavigationFilters() {
-  const pills = document.querySelectorAll('.nav-pill');
-  const sections = document.querySelectorAll('[data-phase]');
-
-  pills.forEach((pill) => {
-    pill.addEventListener('click', () => {
-      pills.forEach((p) => p.classList.remove('active'));
-      pill.classList.add('active');
-      const filter = pill.dataset.filter;
-
-      sections.forEach((sec) => {
-        if (filter === 'all' || sec.dataset.phase === filter) {
-          sec.classList.remove('hidden');
-        } else {
-          sec.classList.add('hidden');
-        }
-      });
-    });
-  });
+function renderMetarDrill() {
+  const sample = METAR_SAMPLES[state.metarIndex % METAR_SAMPLES.length];
+  document.getElementById('metar-airport-name').textContent = sample.name;
+  document.getElementById('metar-raw-code').textContent = sample.raw;
+  document.getElementById('metar-qa').textContent = 'Hãy tự dịch bản tin trên (gió, tầm nhìn, mây, nhiệt độ/điểm sương, QNH) rồi bấm nút bên dưới để đối chiếu.';
+  const box = document.getElementById('metar-breakdown-box');
+  box.innerHTML = sample.items.map(([k, v]) => `<div><span>${escapeHtml(k)}</span>${escapeHtml(v)}</div>`).join('');
+  box.classList.add('hidden');
 }
 
+/* ==================== INIT & EVENTS ==================== */
 function init() {
-  const savedTheme = localStorage.getItem(STORAGE_THEME) || 'dark';
-  applyTheme(savedTheme);
-
+  applyTheme(localStorage.getItem(STORAGE_THEME) || 'dark');
   updateClocks();
   setInterval(updateClocks, 1000);
 
   renderNatoMini();
   refreshGlossaryView();
-  setupNavigationFilters();
+  renderActiveUnit();
+  generateDrill();
+  renderMetarDrill();
+  updateStats();
 
+  // Theme toggle
   document.getElementById('theme-toggle')?.addEventListener('click', () => {
-    const current = document.documentElement.getAttribute('data-theme') || 'dark';
-    applyTheme(current === 'dark' ? 'light' : 'dark');
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
   });
 
-  document.querySelectorAll('.chip').forEach((chip) => {
+  // Top tabs
+  document.querySelectorAll('.nav-pill').forEach((pill) => {
+    pill.addEventListener('click', () => switchView(pill.dataset.view));
+  });
+  document.querySelectorAll('[data-jump-view]').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.jumpView));
+  });
+  document.getElementById('btn-goto-units')?.addEventListener('click', () => switchView('units'));
+  document.getElementById('btn-goto-drills')?.addEventListener('click', () => switchView('drills'));
+  document.getElementById('btn-goto-pdf')?.addEventListener('click', () => switchView('pdf'));
+  document.getElementById('brand-home')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchView('overview');
+  });
+
+  // Overview glossary filter
+  document.querySelectorAll('#view-overview .chip').forEach((chip) => {
     chip.addEventListener('click', () => {
-      document.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+      document.querySelectorAll('#view-overview .chip').forEach((c) => c.classList.remove('active'));
       chip.classList.add('active');
       state.category = chip.dataset.cat || 'all';
       refreshGlossaryView();
     });
   });
 
-  document.addEventListener('click', (e) => {
-    const card = e.target.closest('.term-card');
-    if (card?.dataset.code) {
-      toggleMastered(card.dataset.code);
-    }
-
-    const actionBtn = e.target.closest('.module-action');
-    if (actionBtn?.dataset.target) {
-      document.querySelector('.nav-pill[data-filter="all"]')?.click();
-      document.getElementById(actionBtn.dataset.target)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
-      e.preventDefault();
-      document.getElementById('quick-search')?.focus();
-    }
-    if (e.key === 'Enter' && e.target.classList?.contains('term-card')) {
-      toggleMastered(e.target.dataset.code);
-    }
-  });
-
+  // Global search
   const searchInput = document.getElementById('quick-search');
   searchInput?.addEventListener('input', (e) => handleSearch(e.target.value));
-
   document.getElementById('btn-clear-search')?.addEventListener('click', () => {
     if (searchInput) searchInput.value = '';
     handleSearch('');
   });
 
-  document.getElementById('btn-start-focus')?.addEventListener('click', () => {
-    document.querySelector('.nav-pill[data-filter="all"]')?.click();
-    document.getElementById('reference-panel')?.scrollIntoView({ behavior: 'smooth' });
+  // Sample RT speak
+  document.getElementById('btn-speak-rt')?.addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    [
+      ['Tan Son Nhat Tower, Vietnam two one four, ready for departure runway two fife right.', 1.05],
+      ['Vietnam two one four, Tan Son Nhat Tower, wind two four zero degrees ait knots, runway two fife right cleared for take-off.', 0.92],
+      ['Cleared for take-off runway two fife right, Vietnam two one four.', 1.05]
+    ].forEach(([txt, pitch]) => {
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'en-US';
+      u.pitch = pitch;
+      window.speechSynthesis.speak(u);
+    });
   });
 
-  document.getElementById('btn-open-reference')?.addEventListener('click', () => {
-    document.querySelector('.nav-pill[data-filter="reference"]')?.click();
+  // Unit selector & mode tabs
+  document.getElementById('unit-selector-grid')?.addEventListener('click', (e) => {
+    const tile = e.target.closest('.unit-tile');
+    if (!tile) return;
+    state.activeUnitId = Number(tile.dataset.unitId);
+    state.fcIndex = 0;
+    state.fcFlipped = false;
+    state.hideRole = null;
+    renderActiveUnit();
   });
 
-  document.getElementById('btn-speak-rt')?.addEventListener('click', speakSampleRT);
+  document.querySelectorAll('.mode-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      state.unitMode = tab.dataset.mode;
+      renderActiveUnit();
+    });
+  });
+
+  // Flashcard controls
+  document.getElementById('flashcard-box')?.addEventListener('click', () => {
+    state.fcFlipped = !state.fcFlipped;
+    renderActiveUnit();
+  });
+  document.getElementById('fc-prev')?.addEventListener('click', () => {
+    const unit = getActiveUnit();
+    state.fcIndex = (state.fcIndex - 1 + unit.vocab.length) % unit.vocab.length;
+    state.fcFlipped = false;
+    renderActiveUnit();
+  });
+  document.getElementById('fc-next')?.addEventListener('click', () => {
+    const unit = getActiveUnit();
+    state.fcIndex = (state.fcIndex + 1) % unit.vocab.length;
+    state.fcFlipped = false;
+    renderActiveUnit();
+  });
+  document.getElementById('fc-speak')?.addEventListener('click', () => {
+    const unit = getActiveUnit();
+    speakText(unit.vocab[state.fcIndex].term, 0.95);
+  });
+  document.getElementById('fc-toggle-mastered')?.addEventListener('click', () => {
+    const unit = getActiveUnit();
+    toggleMastered(`u${unit.id}:${unit.vocab[state.fcIndex].term}`);
+  });
+
+  // Speak phrase
+  document.getElementById('unit-phrases-list')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.btn-speak-phrase');
+    if (!btn) return;
+    const unit = getActiveUnit();
+    const p = unit.phrases[Number(btn.dataset.phraseIdx)];
+    if (p) speakText(p.phrase, 0.96);
+  });
+
+  // Dialogue controls
+  document.getElementById('btn-play-dialogue')?.addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const unit = getActiveUnit();
+    unit.scenario.lines.forEach((line) => {
+      const u = new SpeechSynthesisUtterance(line.text);
+      u.lang = 'en-US';
+      u.pitch = line.role === 'ATC' ? 0.9 : 1.08;
+      u.rate = 0.98;
+      window.speechSynthesis.speak(u);
+    });
+  });
+
+  document.getElementById('btn-toggle-hide-atc')?.addEventListener('click', () => {
+    state.hideRole = state.hideRole === 'ATC' ? null : 'ATC';
+    renderActiveUnit();
+  });
+  document.getElementById('btn-toggle-hide-pilot')?.addEventListener('click', () => {
+    state.hideRole = state.hideRole === 'PILOT' ? null : 'PILOT';
+    renderActiveUnit();
+  });
+
+  // Quiz events
+  document.getElementById('unit-quiz-container')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.quiz-opt');
+    if (!btn || btn.disabled) return;
+    const unit = getActiveUnit();
+    const qIdx = Number(btn.dataset.qidx);
+    const oIdx = Number(btn.dataset.oidx);
+    if (!state.quizAnswers[unit.id]) state.quizAnswers[unit.id] = {};
+    state.quizAnswers[unit.id][qIdx] = oIdx;
+    renderUnitQuiz(unit);
+  });
+
+  document.getElementById('btn-reset-quiz')?.addEventListener('click', () => {
+    const unit = getActiveUnit();
+    delete state.quizAnswers[unit.id];
+    renderUnitQuiz(unit);
+  });
+
+  // Click any term card
+  document.addEventListener('click', (e) => {
+    const card = e.target.closest('.term-card');
+    if (card?.dataset.key) {
+      toggleMastered(card.dataset.key);
+    }
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement?.tagName !== 'INPUT') {
+      e.preventDefault();
+      searchInput?.focus();
+    }
+    if (e.code === 'Space' && state.view === 'units' && state.unitMode === 'flashcards' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'BUTTON') {
+      e.preventDefault();
+      state.fcFlipped = !state.fcFlipped;
+      renderActiveUnit();
+    }
+  });
+
+  // Drills
+  document.querySelectorAll('#drill-type-chips .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('#drill-type-chips .chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.drillFilter = chip.dataset.drill || 'mix';
+      generateDrill();
+    });
+  });
+
+  const showDrillSolution = (msgPrefix = '') => {
+    const solEl = document.getElementById('drill-solution');
+    solEl.textContent = `${msgPrefix}${state.currentDrill.solution}`;
+    solEl.classList.remove('hidden');
+  };
+
+  document.getElementById('btn-drill-reveal')?.addEventListener('click', () => showDrillSolution('Đáp án chuẩn ICAO: '));
+  document.getElementById('btn-drill-check')?.addEventListener('click', () => {
+    const userAns = document.getElementById('drill-answer-input').value.trim().toLowerCase();
+    const expected = state.currentDrill.solution.toLowerCase();
+    const prefix = userAns && expected.includes(userAns) ? '✓ Khớp! ' : 'Đối chiếu chuẩn ICAO: ';
+    showDrillSolution(prefix);
+  });
+  document.getElementById('btn-drill-speak')?.addEventListener('click', () => {
+    const cleanSpeech = state.currentDrill.solution.split('|')[0].replace('Dạng chữ-số:', '').trim();
+    speakText(cleanSpeech, 0.94);
+  });
+  document.getElementById('btn-drill-next')?.addEventListener('click', generateDrill);
+
+  // METAR drill
+  document.getElementById('btn-next-metar')?.addEventListener('click', () => {
+    state.metarIndex = (state.metarIndex + 1) % METAR_SAMPLES.length;
+    renderMetarDrill();
+  });
+  document.getElementById('btn-toggle-metar-ans')?.addEventListener('click', () => {
+    document.getElementById('metar-breakdown-box')?.classList.toggle('hidden');
+  });
+
+  // Local PDF Loader
+  document.getElementById('input-local-pdf')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const frame = document.getElementById('pdf-frame');
+    frame.src = url;
+    frame.classList.remove('hidden');
+    document.getElementById('pdf-placeholder')?.classList.add('hidden');
+  });
+
+  // Export / Import Progress JSON
+  document.getElementById('btn-export-progress')?.addEventListener('click', () => {
+    const data = {
+      mastered: [...state.mastered],
+      unitQuizScores: state.unitQuizScores,
+      exportedAt: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'vaa-atc-progress-backup.json';
+    a.click();
+  });
+
+  document.getElementById('input-import-progress')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (Array.isArray(parsed.mastered)) {
+          state.mastered = new Set(parsed.mastered);
+          saveMastered();
+        }
+        if (parsed.unitQuizScores && typeof parsed.unitQuizScores === 'object') {
+          state.unitQuizScores = parsed.unitQuizScores;
+          localStorage.setItem(STORAGE_QUIZ, JSON.stringify(state.unitQuizScores));
+        }
+        updateStats();
+        refreshGlossaryView();
+        renderActiveUnit();
+        alert('Khôi phục tiến độ học tập thành công!');
+      } catch {
+        alert('File JSON sao lưu không hợp lệ.');
+      }
+    };
+    reader.readAsText(file);
+  });
 }
 
 document.addEventListener('DOMContentLoaded', init);
