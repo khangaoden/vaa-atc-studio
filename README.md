@@ -1,18 +1,13 @@
-# VAA ATC Studio
+# VAA ATC Studio (Private Laptop Edition)
 
-Giao diện web học **Thuật ngữ chuyên ngành & Thực hành Kiểm soát Không lưu (ATC)** dành cho sinh viên Học viện Hàng không Việt Nam (VAA), thiết kế thuần tĩnh (`HTML / CSS / JS`) để chạy trực tiếp hoặc host miễn phí trên **GitHub Pages**.
+Ứng dụng học **Thuật ngữ chuyên ngành & Thực hành Kiểm soát Không lưu (ATC)** dành cho sinh viên Học viện Hàng không Việt Nam (VAA), thiết kế chạy trực tiếp trên laptop (không cần mạng) và sao lưu trên repository GitHub Private.
 
-## Tính năng hiện có ở Giao diện chính
-- Đồng hồ **UTC / ZULU** và giờ **ICT (+07:00)** chạy thời gian thực.
-- Giao diện 2 chế độ: **Night Radar (Tối)** và **Day Tower (Sáng)**.
-- Thanh tra cứu nhanh thuật ngữ ICAO & mã sân bay Việt Nam (phím tắt `/`).
-- Lộ trình 6 module chia làm 2 giai đoạn:
-  - **Giai đoạn 1 (Kỳ hiện tại):** Flashcard SRS thuật ngữ, Drill NATO Phonetic & Đọc số, Phòng luyện Nghe & Readback R/T, Giải mã METAR/ATIS.
-  - **Giai đoạn 2 (Thực hành):** Bảng băng phi diễn (Flight Progress Strips), Mini Radar & Phân cách.
-- Bảng thuật ngữ nền ICAO (24 thuật ngữ cốt lõi) có lưu trạng thái **Đã thuộc** vào `localStorage`, mẫu thoại R/T Tân Sơn Nhất Tower (có nút nghe phát âm) và bảng tra cứu sân bay Việt Nam + NATO Phonetic.
+## Cách mở nhanh trên Laptop
+- Nháy đúp vào file `Mo-Web-Hoc-KSKL.bat` hoặc `index.html` để mở ngay trên trình duyệt.
+- Mẹo trên Chrome/Edge: Bấm biểu tượng **3 chấm → Lưu và chia sẻ (Save and share) → Cài đặt trang dưới dạng ứng dụng (Install page as app)** để ghim thành ứng dụng riêng trên Desktop / Taskbar.
 
-## Cách đưa lên GitHub Pages
-1. Tạo một repository mới trên GitHub (ví dụ `vaa-atc-studio`).
-2. Đưa toàn bộ file trong thư mục này (`index.html`, `.nojekyll`, `css/`, `js/`, `README.md`) lên nhánh `main`.
-3. Vào **Settings → Pages → Source: Deploy from a branch**, chọn nhánh `main` và thư mục `/ (root)`, bấm **Save**.
-4. Sau khoảng 1 phút, trang web sẽ chạy tại địa chỉ `https://<ten-github-cua-ban>.github.io/vaa-atc-studio/`.
+## Các tính năng đã tích hợp
+- **Tổng quan & Tra cứu nhanh (`/`):** Đồng hồ UTC/Zulu, 24 thuật ngữ ICAO cốt lõi, 6 sân bay Việt Nam, sao lưu/khôi phục tiến độ học (`.json`).
+- **Giáo trình 12 Units (Aviation English):** Trích xuất từ vựng, mẫu câu thi nói ICAO Level 4, hội thoại ATC–Pilot (có ẩn vai để tự tập nói) và trắc nghiệm cho đủ **Unit 1 → Unit 12**.
+- **Phòng Drill NATO & METAR:** Luyện đọc Callsign Việt Nam, Squawk, Flight Level, Tần số VHF chuẩn ICAO và giải mã bản tin METAR.
+- **Mở Sách PDF Gốc cục bộ:** Đọc trực tiếp file PDF trên laptop ngay trong ứng dụng.
