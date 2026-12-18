@@ -45,8 +45,19 @@ const NATO_MAP = {
 };
 
 const ICAO_NUMBERS = {
-  '0': 'Zero', '1': 'One', '2': 'Two', '3': 'Tree', '4': 'Fower',
-  '5': 'Fife', '6': 'Six', '7': 'Seven', '8': 'Ait', '9': 'Niner', '.': 'Decimal'
+  '0': 'Zero', '1': 'Wun', '2': 'Too', '3': 'Tree', '4': 'Fow-er',
+  '5': 'Fife', '6': 'Six', '7': 'Sev-en', '8': 'Ait', '9': 'Nin-er', '.': 'Day-see-mal'
+};
+
+const ICAO_TTS_NUMBERS = {
+  '0': 'zero', '1': 'one', '2': 'two', '3': 'tree', '4': 'four',
+  '5': 'fife', '6': 'six', '7': 'seven', '8': 'eight', '9': 'niner', '.': 'decimal'
+};
+
+const NATO_TTS_MAP = {
+  ...NATO_MAP,
+  A: 'Alpha',
+  J: 'Juliet'
 };
 
 const METAR_SAMPLES = [
@@ -88,6 +99,8 @@ const METAR_SAMPLES = [
 const STORAGE_MASTERED = 'vaa_atc_mastered_v2';
 const STORAGE_QUIZ = 'vaa_atc_unit_quiz_v1';
 const STORAGE_THEME = 'vaa_atc_theme_v1';
+const STORAGE_VOICE = 'vaa_atc_voice_v1';
+const STORAGE_RATE = 'vaa_atc_rate_v1';
 
 const UNITS = Array.isArray(window.AVIATION_UNITS) ? window.AVIATION_UNITS : [];
 
@@ -104,8 +117,86 @@ const state = {
   currentDrill: null,
   metarIndex: 0,
   mastered: new Set(JSON.parse(localStorage.getItem(STORAGE_MASTERED) || '[]')),
-  unitQuizScores: JSON.parse(localStorage.getItem(STORAGE_QUIZ) || '{}')
+  unitQuizScores: JSON.parse(localStorage.getItem(STORAGE_QUIZ) || '{}'),
+  selectedVoiceName: localStorage.getItem(STORAGE_VOICE) || '',
+  speechRate: Number(localStorage.getItem(STORAGE_RATE) || '0.95')
 };
+
+function getPreferredVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  const all = window.speechSynthesis.getVoices() || [];
+  const en = all.filter((v) => /^en[-_]/i.test(v.lang));
+  return en.sort((a, b) => {
+    const score = (v) => {
+      let s = 0;
+      if (/natural|neural|online/i.test(v.name)) s += 50;
+      if (/google/i.test(v.name)) s += 30;
+      if (/en-GB/i.test(v.lang)) s += 15;
+      if (/en-US/i.test(v.lang)) s += 10;
+      return s;
+    };
+    return score(b) - score(a);
+  });
+}
+
+function populateVoiceControls() {
+  const select = document.getElementById('voice-select');
+  const rateSelect = document.getElementById('rate-select');
+  if (rateSelect) {
+    rateSelect.value = String(state.speechRate);
+  }
+  if (!select) return;
+  const voices = getPreferredVoices();
+  if (!voices.length) {
+    select.innerHTML = '<option value="">Giọng mặc định (EN)</option>';
+    return;
+  }
+  if (!state.selectedVoiceName || !voices.some((v) => v.name === state.selectedVoiceName)) {
+    state.selectedVoiceName = voices[0].name;
+  }
+  select.innerHTML = voices
+    .map((v) => `<option value="${escapeHtml(v.name)}">${escapeHtml(v.name.replace('Microsoft ', '').replace(' Online (Natural)', ' ★'))} (${v.lang})</option>`)
+    .join('');
+  select.value = state.selectedVoiceName;
+}
+
+function digitsToIcaoTts(str) {
+  return String(str).toUpperCase().split('').map((ch) => ICAO_TTS_NUMBERS[ch] || NATO_TTS_MAP[ch] || ch).join(' ');
+}
+
+function formatRtForSpeech(text) {
+  let out = String(text);
+  // Flight levels: FL 380 / FL380 -> Flight Level tree eight zero
+  out = out.replace(/\bFL\s*(\d{2,3})\b/gi, (_, d) => `Flight Level ${digitsToIcaoTts(d)}`);
+  // Mach numbers: Mach .85 -> Mach decimal eight fife
+  out = out.replace(/\bMach\s*\.(\d+)\b/gi, (_, d) => `Mach decimal ${digitsToIcaoTts(d)}`);
+  // Frequencies & decimals: 123.6, 118.100 -> one two tree decimal six
+  out = out.replace(/\b(\d{3})\.(\d{1,3})\b/g, (_, w, dec) => `${digitsToIcaoTts(w)} decimal ${digitsToIcaoTts(dec)}`);
+  // Runways: runway 25R / 27L / 09 -> runway two fife right
+  out = out.replace(/\b(runway|RWY)\s+(\d{2})([LRC])?\b/gi, (_, rw, num, side) => {
+    const sideWord = side ? ({ L: ' left', R: ' right', C: ' center' }[side.toUpperCase()] || '') : '';
+    return `runway ${digitsToIcaoTts(num)}${sideWord}`;
+  });
+  // QNH / QFE: QFE 1006 -> Q F E one zero zero six
+  out = out.replace(/\b(QNH|QFE)\s+(\d{3,4})\b/gi, (_, q, num) => `${q.split('').join(' ')} ${digitsToIcaoTts(num)}`);
+  // Squawk / Heading / Wind directions: Squawk 7700, heading 050, wind 270
+  out = out.replace(/\b(Squawk|squawking|heading|wind)\s+(\d{3,4})\b/gi, (_, kw, num) => `${kw} ${digitsToIcaoTts(num)}`);
+  // Exact thousands/hundreds for altitude/visibility/distance (e.g., 2,000 -> two thousand)
+  out = out.replace(/\b(\d{1,2}),000\b/g, (_, n) => `${digitsToIcaoTts(n)} thousand`);
+  out = out.replace(/\b(\d)00\b/g, (_, n) => `${digitsToIcaoTts(n)} hundred`);
+  // Alphanumeric callsigns like MC798, S27H, N45AC, M246, TJB, A30, S62, ES23
+  out = out.replace(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z]{1,3}\d{1,4}[A-Z]{0,2}\b/g, (cs) => {
+    if (/^(A319|A320|A380|B737|B747|B757|B767|B777)$/i.test(cs)) {
+      return cs[0] + ' ' + digitsToIcaoTts(cs.slice(1));
+    }
+    return digitsToIcaoTts(cs);
+  });
+  // Airline + flight digits (e.g., Vietnam 214, Macair 319, Kite 63)
+  out = out.replace(/\b(Vietnam|VietJet|Bamboo|Pacific|Macair|Quickair|Executive|Kite|Polar|Interflight|Divestream|Siberian|Fastair)\s+(\d{2,4}[A-Z]?)\b/gi, (_, airline, num) => `${airline} ${digitsToIcaoTts(num)}`);
+  // Remaining standalone 2-4 digit ATC numbers (e.g., at 19 kt, at 26 kt, 180 turn)
+  out = out.replace(/\b(\d{2,3})\b/g, (num) => digitsToIcaoTts(num));
+  return out;
+}
 
 function saveMastered() {
   localStorage.setItem(STORAGE_MASTERED, JSON.stringify([...state.mastered]));
@@ -131,17 +222,28 @@ function applyTheme(theme) {
   }
 }
 
-function speakText(text, rate = 0.98, pitch = 1.0) {
+function createUtterance(text, rateOverride = null, pitch = 1.0, useIcaoRt = false) {
+  const utter = new SpeechSynthesisUtterance(useIcaoRt ? formatRtForSpeech(text) : text);
+  const voices = getPreferredVoices();
+  const chosen = voices.find((v) => v.name === state.selectedVoiceName) || voices[0];
+  if (chosen) {
+    utter.voice = chosen;
+    utter.lang = chosen.lang;
+  } else {
+    utter.lang = 'en-US';
+  }
+  utter.rate = rateOverride || state.speechRate || 0.95;
+  utter.pitch = pitch;
+  return utter;
+}
+
+function speakText(text, rateOverride = null, pitch = 1.0, useIcaoRt = false) {
   if (!('speechSynthesis' in window)) {
     alert('Trình duyệt của bạn chưa hỗ trợ đọc giọng nói (Web Speech API).');
     return;
   }
   window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(text);
-  utter.lang = 'en-US';
-  utter.rate = rate;
-  utter.pitch = pitch;
-  window.speechSynthesis.speak(utter);
+  window.speechSynthesis.speak(createUtterance(text, rateOverride, pitch, useIcaoRt));
 }
 
 function switchView(viewName) {
@@ -423,6 +525,14 @@ function toIcaoSpeech(text) {
   }).join(' ');
 }
 
+function toIcaoTtsSpeech(text) {
+  return text.toUpperCase().split('').map((ch) => {
+    if (NATO_TTS_MAP[ch]) return NATO_TTS_MAP[ch];
+    if (ICAO_TTS_NUMBERS[ch]) return ICAO_TTS_NUMBERS[ch];
+    return ch;
+  }).join(', ');
+}
+
 function generateDrill() {
   const types = state.drillFilter === 'mix' ? ['callsign', 'squawk', 'fl', 'freq'] : [state.drillFilter];
   const chosen = types[Math.floor(Math.random() * types.length)];
@@ -431,6 +541,7 @@ function generateDrill() {
   let label = '';
   let prompt = '';
   let solution = '';
+  let ttsText = '';
 
   if (chosen === 'callsign') {
     const prefixes = [
@@ -441,26 +552,30 @@ function generateDrill() {
     label = 'CALLSIGN HÀNG KHÔNG VIỆT NAM';
     prompt = `${code}${digits}`;
     solution = `Dạng chữ-số: ${toIcaoSpeech(prompt)} | Hoặc đọc hãng: ${telephony} ${toIcaoSpeech(digits)}`;
+    ttsText = `${telephony}, ${toIcaoTtsSpeech(digits)}`;
   } else if (chosen === 'squawk') {
     const d = () => rand(0, 7);
     const sq = `${d()}${d()}${d()}${d()}`;
     label = 'MÃ PHÁT ĐÁP SSR (SQUAWK 0–7)';
     prompt = sq;
     solution = `Squawk ${toIcaoSpeech(sq)}`;
+    ttsText = `Squawk, ${toIcaoTtsSpeech(sq)}`;
   } else if (chosen === 'fl') {
     const fl = rand(10, 41) * 10;
     label = 'MỰC BAY (FLIGHT LEVEL)';
     prompt = `FL${fl}`;
     solution = `Flight Level ${toIcaoSpeech(String(fl))}`;
+    ttsText = `Flight Level, ${toIcaoTtsSpeech(String(fl))}`;
   } else {
     const whole = ['118', '119', '120', '121', '124', '125', '132'][rand(0, 6)];
     const dec = ['100', '250', '350', '500', '750', '800', '900'][rand(0, 6)];
     label = 'TẦN SỐ VÔ TUYẾN VHF (MHz)';
     prompt = `${whole}.${dec}`;
     solution = toIcaoSpeech(prompt);
+    ttsText = toIcaoTtsSpeech(prompt);
   }
 
-  state.currentDrill = { label, prompt, solution };
+  state.currentDrill = { label, prompt, solution, ttsText };
   document.getElementById('drill-label').textContent = label;
   document.getElementById('drill-prompt').textContent = prompt;
   document.getElementById('drill-answer-input').value = '';
@@ -484,6 +599,19 @@ function init() {
   applyTheme(localStorage.getItem(STORAGE_THEME) || 'dark');
   updateClocks();
   setInterval(updateClocks, 1000);
+
+  populateVoiceControls();
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = populateVoiceControls;
+  }
+  document.getElementById('voice-select')?.addEventListener('change', (e) => {
+    state.selectedVoiceName = e.target.value;
+    localStorage.setItem(STORAGE_VOICE, state.selectedVoiceName);
+  });
+  document.getElementById('rate-select')?.addEventListener('change', (e) => {
+    state.speechRate = Number(e.target.value) || 0.95;
+    localStorage.setItem(STORAGE_RATE, String(state.speechRate));
+  });
 
   renderNatoMini();
   refreshGlossaryView();
@@ -536,14 +664,11 @@ function init() {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     [
-      ['Tan Son Nhat Tower, Vietnam two one four, ready for departure runway two fife right.', 1.05],
-      ['Vietnam two one four, Tan Son Nhat Tower, wind two four zero degrees ait knots, runway two fife right cleared for take-off.', 0.92],
-      ['Cleared for take-off runway two fife right, Vietnam two one four.', 1.05]
+      ['Tan Son Nhat Tower, Vietnam 214, ready for departure runway 25R.', 1.04],
+      ['Vietnam 214, Tan Son Nhat Tower, wind 240 degrees 8 knots, runway 25R cleared for take-off.', 0.93],
+      ['Cleared for take-off runway 25R, Vietnam 214.', 1.04]
     ].forEach(([txt, pitch]) => {
-      const u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'en-US';
-      u.pitch = pitch;
-      window.speechSynthesis.speak(u);
+      window.speechSynthesis.speak(createUtterance(txt, null, pitch, true));
     });
   });
 
@@ -597,7 +722,7 @@ function init() {
     if (!btn) return;
     const unit = getActiveUnit();
     const p = unit.phrases[Number(btn.dataset.phraseIdx)];
-    if (p) speakText(p.phrase, 0.96);
+    if (p) speakText(p.phrase, null, 1.0, true);
   });
 
   // Dialogue controls
@@ -606,11 +731,9 @@ function init() {
     window.speechSynthesis.cancel();
     const unit = getActiveUnit();
     unit.scenario.lines.forEach((line) => {
-      const u = new SpeechSynthesisUtterance(line.text);
-      u.lang = 'en-US';
-      u.pitch = line.role === 'ATC' ? 0.9 : 1.08;
-      u.rate = 0.98;
-      window.speechSynthesis.speak(u);
+      window.speechSynthesis.speak(
+        createUtterance(line.text, null, line.role === 'ATC' ? 0.92 : 1.06, true)
+      );
     });
   });
 
@@ -686,8 +809,7 @@ function init() {
     showDrillSolution(prefix);
   });
   document.getElementById('btn-drill-speak')?.addEventListener('click', () => {
-    const cleanSpeech = state.currentDrill.solution.split('|')[0].replace('Dạng chữ-số:', '').trim();
-    speakText(cleanSpeech, 0.94);
+    speakText(state.currentDrill.ttsText || state.currentDrill.prompt, null, 1.0, false);
   });
   document.getElementById('btn-drill-next')?.addEventListener('click', generateDrill);
 
