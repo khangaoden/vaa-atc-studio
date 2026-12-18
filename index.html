@@ -91,6 +91,14 @@
         <button class="nav-pill" data-view="drills" type="button">Luyện NATO, Đọc Số &amp; METAR</button>
         <button class="nav-pill" data-view="pdf" type="button">Mở Sách PDF Gốc</button>
         <span class="subnav-spacer"></span>
+        <div class="tts-controls" title="Chọn giọng đọc tiếng Anh & tốc độ phát âm (Khuyên dùng Edge để có giọng Natural)">
+          <select id="voice-select" class="tts-select" aria-label="Chọn giọng đọc"></select>
+          <select id="rate-select" class="tts-select tts-rate" aria-label="Tốc độ đọc">
+            <option value="0.85">0.85x</option>
+            <option value="0.95" selected>0.95x</option>
+            <option value="1.05">1.05x</option>
+          </select>
+        </div>
         <span class="freq-tag" id="progress-pill">Đã thuộc: 0 thẻ</span>
       </div>
     </nav>
@@ -382,6 +390,7 @@
             </div>
           </div>
           <div id="unit-dialogue-lines" class="rt-dialogue"></div>
+          <p class="widget-tip">💡 Hệ thống tự chuyển đổi số/tần số/đường băng sang đọc từng chữ số chuẩn ICAO khi phát âm. Mẹo: mở bằng <strong>Microsoft Edge</strong> và chọn giọng <em>Natural</em> ở thanh trên để nghe tự nhiên nhất.</p>
         </div>
 
         <!-- Mode D: Unit Quiz -->
