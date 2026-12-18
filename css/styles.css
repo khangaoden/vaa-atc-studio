@@ -1451,6 +1451,34 @@ body {
   object-fit: contain;
 }
 
+.tts-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tts-select {
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 0.76rem;
+  max-width: 175px;
+  outline: none;
+  cursor: pointer;
+}
+
+.tts-select:focus {
+  border-color: var(--accent);
+}
+
+.tts-rate {
+  font-family: var(--font-mono);
+  max-width: 72px;
+}
+
 @media (max-width: 1080px) {
   .modules-grid,
   .unit-selector-grid {
