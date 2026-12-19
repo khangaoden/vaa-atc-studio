@@ -382,12 +382,66 @@ function handleSearch(query) {
   renderTermCards(matches.slice(0, 20), grid, true);
 }
 
+const ICAO_LETTERS_GUIDE = [
+  ['A', 'Alfa', 'AL-fah', 'Alpha'], ['B', 'Bravo', 'BRAH-voh', 'Bravo'],
+  ['C', 'Charlie', 'CHAR-lee', 'Charlie'], ['D', 'Delta', 'DELL-tah', 'Delta'],
+  ['E', 'Echo', 'ECK-oh', 'Echo'], ['F', 'Foxtrot', 'FOKS-trot', 'Foxtrot'],
+  ['G', 'Golf', 'GOLF', 'Golf'], ['H', 'Hotel', 'hoh-TELL', 'Hotel'],
+  ['I', 'India', 'IN-dee-ah', 'India'], ['J', 'Juliett', 'JEW-lee-ETT', 'Juliet'],
+  ['K', 'Kilo', 'KEY-loh', 'Kilo'], ['L', 'Lima', 'LEE-mah', 'Lima'],
+  ['M', 'Mike', 'MIKE', 'Mike'], ['N', 'November', 'no-VEM-ber', 'November'],
+  ['O', 'Oscar', 'OSS-cah', 'Oscar'], ['P', 'Papa', 'pah-PAH', 'Papa'],
+  ['Q', 'Quebec', 'keh-BECK', 'Quebec'], ['R', 'Romeo', 'ROW-me-oh', 'Romeo'],
+  ['S', 'Sierra', 'see-AIR-rah', 'Sierra'], ['T', 'Tango', 'TANG-go', 'Tango'],
+  ['U', 'Uniform', 'YOU-nee-form', 'Uniform'], ['V', 'Victor', 'VIK-tah', 'Victor'],
+  ['W', 'Whiskey', 'WISS-key', 'Whiskey'], ['X', 'X-ray', 'ECKS-ray', 'X-ray'],
+  ['Y', 'Yankee', 'YANG-key', 'Yankee'], ['Z', 'Zulu', 'ZOO-loo', 'Zulu']
+];
+
+const ICAO_NUMBERS_GUIDE = [
+  ['0', 'Zero', 'ZEE-ro', 'zero'], ['1', 'One', 'WUN', 'one'],
+  ['2', 'Two', 'TOO', 'two'], ['3', 'Three', 'TREE', 'tree'],
+  ['4', 'Four', 'FOW-er', 'four'], ['5', 'Five', 'FIFE', 'fife'],
+  ['6', 'Six', 'SIX', 'six'], ['7', 'Seven', 'SEV-en', 'seven'],
+  ['8', 'Eight', 'AIT', 'eight'], ['9', 'Nine', 'NIN-er', 'niner'],
+  ['.', 'Decimal', 'DAY-SEE-MAL', 'decimal'],
+  ['100', 'Hundred', 'HUN-dred', 'hundred'],
+  ['1000', 'Thousand', 'TOU-SAND', 'thousand']
+];
+
 function renderNatoMini() {
   const container = document.getElementById('nato-mini');
-  if (!container) return;
-  container.innerHTML = Object.entries(NATO_MAP)
-    .map(([letter, word]) => `<span class="nato-chip"><strong>${letter}</strong> ${word}</span>`)
-    .join('');
+  if (container) {
+    container.innerHTML = Object.entries(NATO_MAP)
+      .map(([letter, word]) => `<span class="nato-chip"><strong>${letter}</strong> ${word}</span>`)
+      .join('');
+  }
+
+  const lettersEl = document.getElementById('home-icao-letters');
+  if (lettersEl) {
+    lettersEl.innerHTML = ICAO_LETTERS_GUIDE.map(([key, word, phon, tts]) => `
+      <button type="button" class="icao-tile" data-icao-tts="${tts}" title="Bấm để nghe ${word}">
+        <div class="icao-tile-top">
+          <span class="icao-key">${key}</span>
+          <span class="icao-word">${word}</span>
+        </div>
+        <span class="icao-phon">${phon}</span>
+      </button>
+    `).join('');
+  }
+
+  const numsEl = document.getElementById('home-icao-numbers');
+  if (numsEl) {
+    numsEl.innerHTML = ICAO_NUMBERS_GUIDE.map(([key, word, phon, tts]) => `
+      <button type="button" class="icao-tile" data-icao-tts="${tts}" title="Bấm để nghe ${phon}">
+        <div class="icao-tile-top">
+          <span class="icao-key">${key}</span>
+          <span class="icao-word">${word}</span>
+        </div>
+        <span class="icao-phon">${phon}</span>
+      </button>
+    `).join('');
+  }
 }
 
 /* ==================== 12 UNITS CURRICULUM ==================== */
@@ -1129,12 +1183,23 @@ function init() {
     renderUnitQuiz(unit);
   });
 
-  // Click any term card
+  // Click any term card or Home ICAO tile
   document.addEventListener('click', (e) => {
+    const icaoTile = e.target.closest('.icao-tile');
+    if (icaoTile?.dataset.icaoTts) {
+      speakText(icaoTile.dataset.icaoTts, 0.9, 1.0, false);
+      return;
+    }
     const card = e.target.closest('.term-card');
     if (card?.dataset.key) {
       toggleMastered(card.dataset.key);
     }
+  });
+
+  document.getElementById('btn-toggle-icao-quiz')?.addEventListener('click', (e) => {
+    const chart = document.getElementById('home-icao-chart');
+    const masked = chart?.classList.toggle('icao-masked');
+    e.currentTarget.textContent = masked ? 'Hiện lại phiên âm' : 'Ẩn phiên âm để tự nhẩm';
   });
 
   // Keyboard shortcuts
