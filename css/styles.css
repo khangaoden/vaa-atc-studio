@@ -1575,8 +1575,109 @@ body {
 
 .steps-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+
+/* Home ICAO Pronunciation Chart */
+.icao-home-layout {
+  display: grid;
+  grid-template-columns: 1.75fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.icao-subhead {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+
+.icao-letters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.icao-numbers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 8px;
+}
+
+.icao-tile {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: left;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: transform 0.14s, border-color 0.16s, background 0.16s;
+}
+
+.icao-tile:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent);
+  background: var(--bg-card-hover);
+}
+
+.icao-tile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.icao-key {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.icao-word {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.icao-phon {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--gold);
+}
+
+.icao-masked .icao-word,
+.icao-masked .icao-phon {
+  filter: blur(5px);
+}
+
+.icao-masked .icao-tile:hover .icao-word,
+.icao-masked .icao-tile:hover .icao-phon {
+  filter: blur(0);
+}
+
+@media (max-width: 1120px) {
+  .steps-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .icao-home-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ==================== FULL ATC SENTENCE FLUENCY ==================== */
