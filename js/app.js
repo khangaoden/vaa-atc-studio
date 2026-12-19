@@ -562,20 +562,56 @@ function generateDrill() {
   let ttsText = '';
 
   if (chosen === 'callsign') {
-    const prefixes = [
-      ['HVN', 'Vietnam'], ['VJC', 'VietJet'], ['BAV', 'Bamboo'], ['PIC', 'Pacific']
+    const airlines = [
+      ['HVN', 'Vietnam', 'Vietnam Airlines'],
+      ['VJC', 'VietJet', 'VietJet Air'],
+      ['BAV', 'Bamboo', 'Bamboo Airways'],
+      ['PIC', 'Pacific', 'Pacific Airlines'],
+      ['SIA', 'Singapore', 'Singapore Airlines'],
+      ['CPA', 'Cathay', 'Cathay Pacific'],
+      ['THA', 'Thai', 'Thai Airways'],
+      ['MAS', 'Malaysian', 'Malaysia Airlines'],
+      ['KAL', 'Korean Air', 'Korean Air'],
+      ['AAR', 'Asiana', 'Asiana Airlines'],
+      ['JAL', 'Japan Air', 'Japan Airlines'],
+      ['ANA', 'All Nippon', 'All Nippon Airways'],
+      ['EVA', 'Eva', 'EVA Air'],
+      ['CAL', 'Dynasty', 'China Airlines'],
+      ['CCA', 'Air China', 'Air China'],
+      ['CSN', 'China Southern', 'China Southern'],
+      ['UAE', 'Emirates', 'Emirates'],
+      ['QTR', 'Qatari', 'Qatar Airways'],
+      ['AFR', 'Air France', 'Air France'],
+      ['BAW', 'Speedbird', 'British Airways'],
+      ['DLH', 'Lufthansa', 'Lufthansa'],
+      ['KLM', 'KLM', 'KLM Royal Dutch'],
+      ['QFA', 'Qantas', 'Qantas'],
+      ['UAL', 'United', 'United Airlines'],
+      ['FDX', 'FedEx', 'FedEx Express']
     ];
-    const [code, telephony] = prefixes[rand(0, prefixes.length - 1)];
-    const digits = `${rand(1, 9)}${rand(0, 9)}${rand(0, 9)}`;
-    label = 'CALLSIGN HÀNG KHÔNG VIỆT NAM';
-    prompt = `${code}${digits}`;
-    solution = `Dạng chữ-số: ${toIcaoSpeech(prompt)} | Hoặc đọc hãng: ${telephony} ${toIcaoSpeech(digits)}`;
-    ttsText = `${telephony}, ${toIcaoTtsSpeech(digits)}`;
+    const [code, telephony, fullName] = airlines[rand(0, airlines.length - 1)];
+    const lenRoll = rand(1, 10);
+    let flightId = `${rand(1, 9)}${rand(0, 9)}${rand(0, 9)}`;
+    if (lenRoll <= 2) {
+      flightId = `${rand(1, 9)}${rand(0, 9)}`;
+    } else if (lenRoll >= 8) {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      flightId = `${rand(1, 9)}${rand(0, 9)}${letters[rand(0, letters.length - 1)]}`;
+    }
+    label = `CALLSIGN HÀNG KHÔNG (${fullName.toUpperCase()})`;
+    prompt = `${code}${flightId}`;
+    solution = `Chữ-số NATO: ${toIcaoSpeech(prompt)} | Tên gọi hãng (${fullName}): ${telephony} ${toIcaoSpeech(flightId)}`;
+    ttsText = `${telephony}, ${toIcaoTtsSpeech(flightId)}`;
+
+    const tailTokens = flightId.split('').map((ch) => (NATO_MAP[ch] ? NATO_MAP[ch] : ch));
+    const telephonyTokens = telephony.toLowerCase().split(/\s+/);
+    const fullNameTokens = fullName.toLowerCase().split(/\s+/);
     state.currentDrill = {
       label, prompt, solution, ttsText,
       acceptedForms: [
-        [...code.split('').map((c) => NATO_MAP[c]), ...digits.split('')],
-        [telephony.toLowerCase(), ...digits.split('')]
+        [...code.split('').map((c) => NATO_MAP[c]), ...tailTokens],
+        [...telephonyTokens, ...tailTokens],
+        [...fullNameTokens, ...tailTokens]
       ]
     };
   } else if (chosen === 'squawk') {
@@ -672,6 +708,8 @@ function tokenizeUserDrillInput(raw) {
   cleaned = cleaned.replace(/day[-\s]*see[-\s]*mal/g, ' decimal ');
   cleaned = cleaned.replace(/x[-\s]*ray/g, ' xray ');
   cleaned = cleaned.replace(/viet[-\s]*jet/g, ' vietjet ');
+  cleaned = cleaned.replace(/speed[-\s]*bird/g, ' speedbird ');
+  cleaned = cleaned.replace(/fed[-\s]*ex/g, ' fedex ');
   cleaned = cleaned.replace(/fow[-\s]*er/g, ' fower ');
   cleaned = cleaned.replace(/sev[-\s]*en/g, ' seven ');
   cleaned = cleaned.replace(/nin[-\s]*er/g, ' niner ');
